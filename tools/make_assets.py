@@ -3,8 +3,9 @@
 Usage: python tools/make_assets.py
 Needs Pillow. Writes resources-round-<W>x<W>/{fonts,drawables}/.
 
-The type is Roboto (Apache 2.0), taken from the Connect IQ SDK font folder.
-To try another face (e.g. Inter), change FACE_* below and run again.
+The type is Roboto Flex (OFL, tools/fonts/), a variable font whose width and
+figure-height axes give the tall, narrow, Apple-like numerals without
+stretching. Axis values are set per font below.
 Sizes are fractions of the screen width, tuned on the 280 px sketch.
 """
 import os
@@ -15,22 +16,21 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-GARMIN_FONTS = Path.home() / "Library/Application Support/Garmin/ConnectIQ/Fonts"
-FACE_MEDIUM = GARMIN_FONTS / "Roboto-Medium.ttf"
-FACE_REGULAR = GARMIN_FONTS / "Roboto-Regular.ttf"
+FLEX = ROOT / "tools/fonts/RobotoFlex.ttf"
+TIME_AXES = "opsz=144,wdth=25,YTFI=788"
 
 # Screen width -> launcher icon size (from the device compiler.json files).
 SCREENS = {260: 40, 280: 40, 416: 60, 454: 65, 466: 65}
 
 DIGITS = "0123456789"
-LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜäöüß"
+UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
 
-# id -> (ttf, size as fraction of width, characters)
+# id -> (size as fraction of width, characters, axes, tracking as fraction of width)
 FONTS = {
-    "time": (FACE_MEDIUM, 0.257, DIGITS + ":"),
-    "timeaod": (FACE_REGULAR, 0.230, DIGITS + ":"),
-    "date": (FACE_MEDIUM, 0.054, LETTERS + DIGITS + ". -"),
-    "num": (FACE_MEDIUM, 0.085, DIGITS + "-"),
+    "time": (138 / 280, DIGITS + ":", TIME_AXES + ",wght=420", 0),
+    "timeaod": (138 / 280, DIGITS + ":", TIME_AXES + ",wght=250", 0),
+    "date": (16 / 280, UPPER + DIGITS + ",. ", "opsz=16,wdth=100,wght=500", 0.7 / 280),
+    "num": (12 / 280, DIGITS + "×", "opsz=12,wdth=70,wght=600", 0),
 }
 
 
@@ -64,9 +64,10 @@ def main() -> None:
         fonts.mkdir(parents=True, exist_ok=True)
         draw.mkdir(parents=True, exist_ok=True)
         entries = []
-        for fid, (ttf, frac, chars) in FONTS.items():
+        for fid, (frac, chars, axes, track) in FONTS.items():
             px = round(w * frac)
-            subprocess.run([sys.executable, str(maker), str(ttf), str(px), chars, str(fonts / fid)], check=True)
+            subprocess.run([sys.executable, str(maker), str(FLEX), str(px), chars, str(fonts / fid),
+                            axes, f"{w * track:.2f}"], check=True)
             entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="true" />')
         (fonts / "fonts.xml").write_text("<fonts>\n" + "\n".join(entries) + "\n</fonts>\n")
         make_icon(icon, draw / "launcher_icon.png")

@@ -1,17 +1,18 @@
 # Duo
 
-A digital Garmin watch face: plain time, plus a compact status glyph in the
-style of the iPhone battery indicator.
+A digital Garmin watch face: big, tall time, a small date above it and a
+compact status glyph below, in the style of the iPhone battery indicator.
 
-- **Arc** (open at the bottom): battery. Turns red below 20 %, and the
-  percentage then sits in a gap at the top. Green while charging.
-- **Four dots** in the bottom gap, on the same circle: goal progress in
-  quarters (steps, floors or weekly intensity minutes).
-- **Centre**: phone connection icon (grey when disconnected), heart rate or empty.
+- **Arc** (open at the bottom): steps towards the daily goal.
+- **Four dots** in the bottom gap, on the same circle: battery, one dot per
+  25 %. Red below 20 %, green while charging.
+- **Stairs** in the middle: floors climbed, one block per 20 % of the goal.
+- **Top gap**: opens for one number, the battery percentage (red) when low,
+  otherwise the floors factor (`2×`, `3×`) once the goal is reached twice.
 
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
 (fenix 8 / 8 Pro / 9 / 9 Pro). On AMOLED, always-on switches to a thin grey
-layout that moves a few pixels every minute (about 5 % of pixels lit).
+layout without the date that moves a few pixels every minute.
 
 ## Build
 
@@ -21,19 +22,18 @@ layout that moves a few pixels every minute (about 5 % of pixels lit).
 ```
 
 Signs with `../garmin-watchface/developer_key.der` unless `KEY` is set.
+Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
+68 % battery) for screenshots.
 
-## Fonts and icons
+## Type
 
-Per-resolution bitmap fonts (Roboto, Apache 2.0) and launcher icons are
-generated into `resources-round-<W>x<W>/`:
+The numerals are Roboto Flex (OFL, `tools/fonts/`) at width 25 and maximum
+figure height: tall and narrow by design, not stretched. The date uses the
+same family at normal width. Bitmap fonts and launcher icons per resolution
+are generated into `resources-round-<W>x<W>/`:
 
 ```bash
 python tools/make_assets.py   # needs Pillow
 ```
 
-Change `FACE_*` in that script to try another typeface.
-
-## Settings
-
-Set in the Connect IQ app: **Centre** (phone / heart rate / empty) and
-**Dots** (steps / floors / intensity minutes).
+Axis values and sizes are at the top of that script.

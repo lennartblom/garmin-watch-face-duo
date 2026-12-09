@@ -1,7 +1,9 @@
 """Render a TTF into a BMFont (.fnt text + .png atlas) for Connect IQ.
 
-Usage: python make_font.py <font.ttf> <px size> <chars> <out basename> [weight name]
-The optional weight name picks a named instance of a variable font (e.g. Regular).
+Usage: python make_font.py <font.ttf> <px size> <chars> <out basename> [variation]
+The optional variation is either a named instance of a variable font
+(e.g. Regular) or axis values like "wdth=25,wght=420,YTFI=788,opsz=144",
+or "-" for none. An optional last argument adds tracking (px between letters).
 Glyphs are white on transparent; Connect IQ tints them with the draw colour.
 """
 import sys
@@ -10,8 +12,27 @@ from PIL import Image, ImageDraw, ImageFont
 
 ttf, size, chars, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
 font = ImageFont.truetype(ttf, size)
-if len(sys.argv) > 5:
-    font.set_variation_by_name(sys.argv[5])
+AXIS_TAGS = {
+    "opsz": b"Optical Size", "wght": b"Weight", "GRAD": b"Grade", "wdth": b"Width",
+    "slnt": b"Slant", "XOPQ": b"Parametric Thick Stroke", "YOPQ": b"Parametric Thin Stroke",
+    "XTRA": b"Parametric Counter Width", "YTUC": b"Parametric Uppercase Height",
+    "YTLC": b"Parametric Lowercase Height", "YTAS": b"Parametric Ascender Height",
+    "YTDE": b"Parametric Descender Depth", "YTFI": b"Parametric Figure Height",
+}
+tracking = float(sys.argv[6]) if len(sys.argv) > 6 else 0.0
+if len(sys.argv) > 5 and sys.argv[5] != "-":
+    var = sys.argv[5]
+    if "=" in var:
+        wanted = dict(kv.split("=") for kv in var.split(","))
+        axes = font.get_variation_axes()
+        values = [a["default"] for a in axes]
+        for tag, v in wanted.items():
+            name = AXIS_TAGS[tag]
+            idx = next(i for i, a in enumerate(axes) if a["name"] == name)
+            values[idx] = float(v)
+        font.set_variation_by_axes(values)
+    else:
+        font.set_variation_by_name(var)
 ascent, descent = font.getmetrics()
 chars = sorted(set(chars), key=ord)
 
@@ -43,7 +64,7 @@ lines = [
     f"chars count={len(places)}",
 ]
 for ch, gx, gy, w, h, l, t in places:
-    adv = round(font.getlength(ch))
+    adv = round(font.getlength(ch) + tracking)
     if ch == " ":
         w = h = 0
     lines.append(

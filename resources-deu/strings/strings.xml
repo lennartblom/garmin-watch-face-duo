@@ -1,14 +1,5 @@
 <strings>
     <string id="AppName">Duo</string>
-    <string id="DateFmt">$1$ $2$. $3$</string>
-
-    <string id="CenterTitle">Mitte</string>
-    <string id="CenterPhone">Handy-Verbindung</string>
-    <string id="CenterHr">Puls</string>
-    <string id="CenterNone">Leer</string>
-
-    <string id="GoalTitle">Punkte</string>
-    <string id="GoalSteps">Schritte</string>
-    <string id="GoalFloors">Etagen</string>
-    <string id="GoalIntensity">Intensitätsminuten (Woche)</string>
+    <!-- "MI, 9. DEZ" -->
+    <string id="DateFmt">$1$, $2$. $3$</string>
 </strings>
