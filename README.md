@@ -16,6 +16,11 @@ indicator, and a small rounded date runs along the top.
 - **Battery days** (`6d`) under the glyph, in Hairline's battery-days type
   (Roboto Condensed, grey); red when the battery is low.
 
+**Press and hold** on the glyph to open Garmin's own view: the stairs open
+floors, the upper half of the ring steps, the dots and battery days the
+battery. Watch faces only get press-and-hold, not a plain tap; the zones are
+as wide as the gap between hours and minutes.
+
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
 (fenix 8 / 8 Pro / 9 / 9 Pro). MIP draws the glyph larger and the digits a
 little smaller, so the outer digits stay readable. On AMOLED, always-on keeps

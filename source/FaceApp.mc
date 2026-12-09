@@ -9,6 +9,10 @@ class FaceApp extends Application.AppBase {
     }
 
     function getInitialView() {
-        return [new FaceView()];
+        var view = new FaceView();
+        if (WatchUi has :WatchFaceDelegate) {
+            return [view, new FaceDelegate(view)];
+        }
+        return [view];
     }
 }

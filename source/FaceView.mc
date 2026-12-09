@@ -1,4 +1,5 @@
 import Toybox.ActivityMonitor;
+import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -69,6 +70,7 @@ class FaceView extends WatchUi.WatchFace {
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
     private var _sleeping as Boolean = false;
+    private var _width as Number = 280;
 
     private var _fTime as FontResource?;
     private var _fTimeAod as FontResource?;
@@ -98,6 +100,7 @@ class FaceView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
+        _width = dc.getWidth();
         _fTime = WatchUi.loadResource(Rez.Fonts.Time) as FontResource;
         _fTimeAod = WatchUi.loadResource(Rez.Fonts.Timeaod) as FontResource;
         _fDate = WatchUi.loadResource(Rez.Fonts.Date) as FontResource;
@@ -143,6 +146,26 @@ class FaceView extends WatchUi.WatchFace {
         drawTime(dc, cx, (_oled ? TIME_BASE : TIME_BASE_MIP) * k, halfGap(r, k), _fTime, _fg);
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
+    }
+
+    // ---- touch ---------------------------------------------------------------
+
+    // What a press at (x, y) points at: the stairs open floors, the upper
+    // half of the ring steps, the lower half (dots and battery days) the
+    // battery. The zones are a little larger than the drawing, as wide as
+    // the gap between hours and minutes, so a fingertip can hit them.
+    function complicationAt(x as Number, y as Number) as Complications.Type? {
+        var k = _width / REF;
+        var r = _glyphR * k;
+        var dx = x - _width / 2.0;
+        var dy = y - GLYPH_Y * k;
+        if (dx.abs() > halfGap(r, k) || dy < -1.7 * r || dy > r + 22 * k) {
+            return null;
+        }
+        if (Math.sqrt(dx * dx + dy * dy) < 0.75 * r) {
+            return Complications.COMPLICATION_TYPE_FLOORS_CLIMBED;
+        }
+        return dy < 0 ? Complications.COMPLICATION_TYPE_STEPS : Complications.COMPLICATION_TYPE_BATTERY;
     }
 
     // ---- AMOLED always-on ------------------------------------------------
