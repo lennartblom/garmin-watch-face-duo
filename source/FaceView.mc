@@ -200,8 +200,8 @@ class FaceView extends WatchUi.WatchFace {
 
     // ---- elements ----------------------------------------------------------
 
-    // "WED, DEC 9" / "MI, 9. DEZ" in M PLUS Rounded (tracking is in the
-    // font), centred on y just above the time.
+    // "WED, DEC 9" / "MI, 9. DEZ" in Inter (tracking is in the font),
+    // centred on y above the time.
     private function drawDate(dc as Dc, cx as Float, y as Float, color as Number) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dow = stripDot(info.day_of_week as String).toUpper();
@@ -390,14 +390,41 @@ class FaceView extends WatchUi.WatchFace {
         if (a1 - a0 < 0.3) {
             return;
         }
+        // One polygon: outer edge forwards, round cap, inner edge back,
+        // round cap. drawArc plus fillCircle caps left a visible bump where
+        // the two did not line up exactly.
+        var h = w / 2;
+        var n = Math.ceil((a1 - a0) / 4.0).toNumber();
+        n = n < 2 ? 2 : (n > 24 ? 24 : n);
+        var pts = [];
+        for (var i = 0; i <= n; i++) {
+            pts.add(polar(cx, cy, r + h, a0 + (a1 - a0) * i / n));
+        }
+        capPoints(pts, cx, cy, r, h, a1, 1);
+        for (var i = n; i >= 0; i--) {
+            pts.add(polar(cx, cy, r - h, a0 + (a1 - a0) * i / n));
+        }
+        capPoints(pts, cx, cy, r, h, a0, -1);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        var pen = Math.round(w).toNumber();
-        dc.setPenWidth(pen < 1 ? 1 : pen);
-        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, norm(90 - a0), norm(90 - a1));
-        var p0 = polar(cx, cy, r, a0);
-        var p1 = polar(cx, cy, r, a1);
-        dc.fillCircle(p0[0], p0[1], w / 2);
-        dc.fillCircle(p1[0], p1[1], w / 2);
+        dc.fillPolygon(pts);
+    }
+
+    // Half-circle cap at clock angle a on the centre line r, from the outer
+    // edge round to the inner one (dir 1: bulging forwards, -1: backwards).
+    // Only the points in between; the edges supply the ends.
+    private function capPoints(pts as Array, cx as Float, cy as Float, r as Float, h as Float,
+                               a as Float, dir as Number) as Void {
+        var c = polar(cx, cy, r, a);
+        var t = Math.toRadians(a - 90);
+        var ux = Math.cos(t);
+        var uy = Math.sin(t);
+        for (var j = 1; j < 6; j++) {
+            var phi = Math.PI * (dir > 0 ? j : 6 - j) / 6;
+            var f = Math.sin(phi) * dir;
+            var g = Math.cos(phi);
+            // g along the outward normal, f along the forward tangent (-uy, ux).
+            pts.add([c[0] + h * (g * ux - f * uy), c[1] + h * (g * uy + f * ux)]);
+        }
     }
 
     private function polar(cx as Float, cy as Float, r as Float, clockDeg as Float) as Array<Float> {

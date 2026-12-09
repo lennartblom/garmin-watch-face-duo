@@ -55,10 +55,11 @@ Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
 
 The numerals are Roboto Flex (OFL, `tools/fonts/`) at width 25 and maximum
 figure height: tall and narrow by design, not stretched. The date is
-M PLUS Rounded 1c (OFL), the closest open match to Apple's SF Compact
-Rounded; on MIP the lighter Regular weight, so it does not run together on
-the coarse pixels. The battery days use Garmin's Roboto Condensed system font, as on
-Hairline. Bitmap fonts and launcher icons per resolution are generated into `resources-round-<W>x<W>/`:
+Inter (OFL), the closest open match to Apple's SF Pro, with its open 6 and
+9 as defaults (`tools/open_digits.py`, needs fonttools) and a touch lighter
+on MIP, so 9 never reads as 8 on the coarse pixels. The battery days use
+Garmin's Roboto Condensed system font, as on Hairline. Bitmap fonts and
+launcher icons per resolution are generated into `resources-round-<W>x<W>/`:
 
 ```bash
 python tools/make_assets.py   # needs Pillow

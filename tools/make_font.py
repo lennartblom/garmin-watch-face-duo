@@ -30,7 +30,7 @@ if len(sys.argv) > 5 and sys.argv[5] != "-":
         values = [a["default"] for a in axes]
         for tag, v in wanted.items():
             name = AXIS_TAGS[tag]
-            idx = next(i for i, a in enumerate(axes) if a["name"] == name)
+            idx = next(i for i, a in enumerate(axes) if a["name"].lower() == name.lower())
             values[idx] = float(v)
         font.set_variation_by_axes(values)
     else:

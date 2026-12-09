@@ -5,8 +5,8 @@ Needs Pillow. Writes resources-round-<W>x<W>/{fonts,drawables}/.
 
 The time is Roboto Flex (OFL, tools/fonts/), a variable font whose width and
 figure-height axes give the tall, narrow, Apple-like numerals without
-stretching. Axis values are set per font below. The date is M PLUS Rounded 1c
-(OFL), the closest open match to Apple's SF Compact Rounded.
+stretching. Axis values are set per font below. The date is Inter (OFL), the
+closest open match to Apple's SF Pro.
 Sizes are fractions of the screen width, tuned on the 280 px sketch.
 """
 import os
@@ -18,8 +18,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 FLEX = ROOT / "tools/fonts/RobotoFlex.ttf"
-ROUNDED = ROOT / "tools/fonts/MPLUSRounded1c-Medium.ttf"
-ROUNDED_REGULAR = ROOT / "tools/fonts/MPLUSRounded1c-Regular.ttf"
+INTER = ROOT / "tools/fonts/InterDate.ttf"  # see tools/open_digits.py
 TIME_AXES = "opsz=144,wdth=25,YTFI=788"
 
 # Screen width -> launcher icon size (from the device compiler.json files).
@@ -34,7 +33,7 @@ FONTS = {
     "time": (FLEX, 294 / 280, DIGITS, TIME_AXES + ",wght=420", 0),
     # Always-on: same size, thinnest weight, so only about 4 % of pixels light.
     "timeaod": (FLEX, 294 / 280, DIGITS, TIME_AXES + ",wght=100", 0),
-    "date": (ROUNDED, 12 / 280, UPPER + DIGITS + ",. ", "-", 0.45 / 280),
+    "date": (INTER, 11.9 / 280, UPPER + DIGITS + ",. ", "opsz=14,wght=550", 0.7 / 280),
     "num": (FLEX, 10 / 280, DIGITS + "×", "opsz=10,wdth=70,wght=700", 0),
 }
 
@@ -45,9 +44,10 @@ NUM_MIP = 12.5 / 280
 # ...and needs a wider gap between hours and minutes, so the big time
 # shrinks a little to keep the outer digits on the screen.
 TIME_MIP = 272 / 280
-# Medium smoothed text runs together on MIP's coarse pixels, so the date
-# there is the lighter Regular weight, 12/13 px, smoothed, a little spaced.
-DATE_MIP = (ROUNDED_REGULAR, 12 / 260, 0.6)
+# On MIP the date is one pixel larger and regular weight, so the letters and
+# the counters of 6, 8 and 9 stay open on the coarse pixels.
+DATE_MIP_AXES = "opsz=14,wght=400"
+DATE_MIP = 12.9 / 280
 
 
 def make_icon(size: int, out: Path) -> None:
@@ -86,8 +86,7 @@ def main() -> None:
             if fid == "time" and w in MIP:
                 frac = TIME_MIP
             if fid == "date" and w in MIP:
-                ttf, frac, track_px = DATE_MIP
-                track = track_px / w
+                axes, frac = DATE_MIP_AXES, DATE_MIP
             px = round(w * frac)
             subprocess.run([sys.executable, str(maker), str(ttf), str(px), chars, str(fonts / fid),
                             axes, f"{w * track:.2f}"], check=True)
