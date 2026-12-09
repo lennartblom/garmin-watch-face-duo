@@ -3,15 +3,16 @@
 A digital Garmin watch face: big, tall time, a small date above it and a
 compact status glyph below, in the style of the iPhone battery indicator.
 
-- **Arc** (open at the bottom): steps towards the daily goal.
-- **Four dots** in the bottom gap, on the same circle: battery, one dot per
-  25 %. Red below 20 %, green while charging.
+- **Arc** (open at the bottom): steps towards the daily goal, labelled by a
+  small footprints icon in a gap at the top.
+- **Four dots** in the bottom gap, on the same circle: battery in eight
+  steps (each dot off, grey or white, 12.5 % per step). Red below 20 %,
+  green while charging.
 - **Stairs** in the middle: floors climbed, one block per 20 % of the goal.
-- **Side labels** (Hairline's battery-days type, Roboto Condensed in grey):
-  battery days left of the glyph, percent of the step goal right of it
-  (not capped, so it can read 112%).
-- **Top gap**: opens for one number, the battery percentage (red) when low,
-  otherwise the floors factor (`2×`, `3×`) once the goal is reached twice.
+  From twice the goal on, the factor (`2×`, `3×`) sits in black inside the
+  lit stairs.
+- **Battery days** (`6d`) under the dots, in Hairline's battery-days type
+  (Roboto Condensed, grey); red when the battery is low.
 
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
 (fenix 8 / 8 Pro / 9 / 9 Pro). On AMOLED, always-on switches to a thin grey
@@ -26,7 +27,7 @@ layout without the date that moves a few pixels every minute.
 
 Signs with `../garmin-watchface/developer_key.der` unless `KEY` is set.
 Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
-68 % battery, 5 battery days) for screenshots.
+68 % battery, 6 battery days) for screenshots.
 
 ## Type
 

@@ -9,10 +9,14 @@ import Toybox.WatchUi;
 
 // Big, tall digital time with a small date above it and a compact status
 // glyph below, in the style of the iPhone battery / signal indicator:
-//   arc (open at the bottom)  steps towards the daily goal
-//   four dots in the gap      battery, one dot per 25 %
-//   stairs in the middle      floors climbed, one tread per 20 % of the goal,
-//                             with "2×", "3×" once the goal is reached twice
+//   arc (open at the bottom)  steps towards the daily goal, labelled by a
+//                             small footprints icon in a gap at the top
+//   four dots in the gap      battery in eight steps: each dot is off, grey
+//                             (half) or white (full), so 12.5 % per step
+//   stairs in the middle      floors climbed, one block per 20 % of the goal,
+//                             with a black "2×", "3×" inside once the goal is
+//                             reached twice
+//   "6d" under the dots       battery days
 //
 // All geometry is in units of a 280 px sketch and scaled to the screen,
 // so one code path serves MIP (260/280 px) and AMOLED (416/454/466 px).
@@ -21,9 +25,10 @@ class FaceView extends WatchUi.WatchFace {
     const REF = 280.0;
 
     // Layout on the 280 px sketch.
-    const DATE_BASE = 80.0;
-    const TIME_BASE = 196.0;
-    const GLYPH_Y = 238.0;
+    const DATE_BASE = 74.0;
+    const TIME_BASE = 186.0;
+    const GLYPH_Y = 224.0;
+    const GLYPH_Y_MIP = 227.0;
     const GLYPH_R = 22.0;       // AMOLED: small detail, plenty of pixels
     const GLYPH_R_MIP = 27.0;   // MIP: fewer, bigger pixels, so a bit larger
 
@@ -32,18 +37,22 @@ class FaceView extends WatchUi.WatchFace {
     // through the bottom gap at the same spacing.
     const ARC_START = 238.0;
     const ARC_END = 482.0;
+    const ICON_GAP = 31.0;      // half-width of the top gap for the steps icon
     const DOT_FIRST = 214.8;
     const DOT_STEP = 23.2;
-    const LOW_GAP = 34.0;     // half-width of the top gap for a number
-    const LOW_LEVEL = 20;     // percent
+    const LOW_LEVEL = 20;       // percent
 
     // Colours. AMOLED gets the Apple dark-mode values, MIP the nearest
     // entries of its 64-colour palette so nothing dithers.
     private var _fg as Number = 0xFFFFFF;
+    private var _half as Number = 0xAAAAAA;
     private var _date as Number = 0xFFFFFF;
     private var _track as Number = 0x555555;
     private var _red as Number = 0xFF5555;
+    private var _redHalf as Number = 0xAA0000;
     private var _green as Number = 0x55FF55;
+    private var _greenHalf as Number = 0x00AA00;
+    private var _side as Number = 0xAAAAAA;
 
     // Debug builds (without -r) show fixed demo values for screenshots.
     (:debug) const DEMO = true;
@@ -51,16 +60,16 @@ class FaceView extends WatchUi.WatchFace {
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
+    private var _glyphY as Float = GLYPH_Y_MIP;
     private var _sleeping as Boolean = false;
 
     private var _fTime as FontResource?;
     private var _fTimeAod as FontResource?;
     private var _fDate as FontResource?;
     private var _fNum as FontResource?;
-    // Side labels: Garmin's Roboto Condensed, same size, grey and tracking
+    // Battery days: Garmin's Roboto Condensed, same size, grey and tracking
     // as the battery days on Hairline.
     private var _fSide as FontType?;
-    private var _side as Number = 0xAAAAAA;
     private var _dateFmt as String = "$1$, $3$ $2$";
 
     function initialize() {
@@ -69,11 +78,15 @@ class FaceView extends WatchUi.WatchFace {
         _oled = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
         if (_oled) {
             _glyphR = GLYPH_R;
+            _glyphY = GLYPH_Y;
             _fg = 0xF2F2F7;
+            _half = 0x8E8E93;
             _date = 0xEBEBF0;
             _track = 0x3A3A3C;
             _red = 0xFF453A;
+            _redHalf = 0x8A2A24;
             _green = 0x30D158;
+            _greenHalf = 0x1E7A38;
             _side = 0x98989D;
         }
     }
@@ -85,7 +98,7 @@ class FaceView extends WatchUi.WatchFace {
         _fNum = WatchUi.loadResource(Rez.Fonts.Num) as FontResource;
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
 
-        _fSide = _fNum;
+        _fSide = _fDate;
         if (Graphics has :getVectorFont) {
             var hk = dc.getWidth() / 2.0 / 130.0;
             var f = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (12 * hk).toNumber() });
@@ -118,16 +131,18 @@ class FaceView extends WatchUi.WatchFace {
             drawAlwaysOn(dc, cx, k);
             return;
         }
+        var gy = _glyphY * k;
+        var r = _glyphR * k;
         drawDate(dc, cx, DATE_BASE * k, _date);
         drawTime(dc, cx, TIME_BASE * k, _fTime, _fg);
-        drawGlyph(dc, cx, GLYPH_Y * k, _glyphR * k);
-        drawSideLabels(dc, cx, GLYPH_Y * k, _glyphR * k, k);
+        drawGlyph(dc, cx, gy, r);
+        drawBatteryDays(dc, cx, gy + r + 13 * k);
     }
 
     // ---- AMOLED always-on ------------------------------------------------
     // Burn-in rules: few lit pixels, nothing static. Thin grey time, the
     // glyph as hairlines, the whole face wandering over a 3 x 3 grid once
-    // a minute. No date.
+    // a minute. No date, no icon, no battery days.
     private function drawAlwaysOn(dc as Dc, cx as Float, k as Float) as Void {
         var m = System.getClockTime().min;
         var dx = ((m % 3) - 1) * 5 * k;
@@ -135,12 +150,11 @@ class FaceView extends WatchUi.WatchFace {
         cx += dx;
         drawTime(dc, cx, TIME_BASE * k + dy, _fTimeAod, 0x8E8E93);
 
-        var gy = GLYPH_Y * k + dy;
-        var r = GLYPH_R * k;
+        var gy = _glyphY * k + dy;
+        var r = _glyphR * k;
         var pen = (1.5 * k).toNumber();
-        pen = pen < 1 ? 1 : pen;
+        dc.setPenWidth(pen < 1 ? 1 : pen);
 
-        dc.setPenWidth(pen);
         dc.setColor(0x2C2C2E, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_END));
         var span = (ARC_END - ARC_START) * stepProgress();
@@ -148,15 +162,10 @@ class FaceView extends WatchUi.WatchFace {
             dc.setColor(0x6E6E73, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_START - span));
         }
-        var batt = battery();
-        var cells = batteryCells(batt);
-        for (var i = 0; i < 4; i++) {
-            var pt = polar(cx, gy, r, DOT_FIRST - i * DOT_STEP);
-            var on = i < cells;
-            dc.setColor(on ? (batt < LOW_LEVEL ? 0xA0302A : 0x6E6E73) : 0x2C2C2E, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(pt[0], pt[1], 1.6 * k);
-        }
-        drawStairs(dc, cx, gy, r, 0x6E6E73, 0x2C2C2E);
+        var low = battery() < LOW_LEVEL;
+        drawBatteryDots(dc, cx, gy, r, 1.6 * k,
+            low ? 0xA0302A : 0x6E6E73, low ? 0x5A1C18 : 0x48484A, 0x2C2C2E);
+        drawStairs(dc, cx, gy, r, 0x6E6E73, 0x2C2C2E, false);
     }
 
     // ---- elements ----------------------------------------------------------
@@ -184,32 +193,21 @@ class FaceView extends WatchUi.WatchFace {
         drawBaseline(dc, cx, baseline, font, hh + ":" + t.min.format("%02d"));
     }
 
-    // Battery days left of the glyph, step goal percentage right of it.
-    private function drawSideLabels(dc as Dc, cx as Float, cy as Float, r as Float, k as Float) as Void {
-        var gap = r + 12 * k;
+    // "6d", centred under the battery dots; red when the battery is low.
+    private function drawBatteryDays(dc as Dc, cx as Float, y as Float) as Void {
         var days = batteryDays();
-        if (days != null) {
-            drawSpaced(dc, cx - gap, cy, days.toString() + "d", 1, false);
+        if (days == null) {
+            return;
         }
-        drawSpaced(dc, cx + gap, cy, stepPercent().toString() + "%", 1, true);
+        drawSpaced(dc, cx, y, days.toString() + "d", 1, battery() < LOW_LEVEL ? _red : _side);
     }
 
     // r is the arc's centre line.
     private function drawGlyph(dc as Dc, cx as Float, cy as Float, r as Float) as Void {
         var sw = r * 0.14;
-        var batt = battery();
-        var low = batt < LOW_LEVEL;
-        var stats = System.getSystemStats();
-        var charging = (stats has :charging) && stats.charging;
 
-        // The top of the arc opens for one number: the battery percentage
-        // (red) when low, otherwise the floors factor ("2×") once the goal
-        // is reached twice.
-        var factor = floorProgress().toNumber();
-        var label = low ? batt.toString() : (factor >= 2 ? factor.toString() + "×" : null);
-        var segs = label != null
-            ? [[ARC_START, 360 - LOW_GAP], [360 + LOW_GAP, ARC_END]]
-            : [[ARC_START, ARC_END]];
+        // Steps arc, with a gap at the top for the footprints icon.
+        var segs = [[ARC_START, 360 - ICON_GAP], [360 + ICON_GAP, ARC_END]];
         var total = 0.0;
         for (var i = 0; i < segs.size(); i++) {
             total += segs[i][1] - segs[i][0];
@@ -222,32 +220,57 @@ class FaceView extends WatchUi.WatchFace {
             rest -= a1 - a0;
             arc(dc, cx, cy, r, sw, a0, a1, _fg);
         }
-        if (label != null) {
-            dc.setColor(low ? _red : _fg, Graphics.COLOR_TRANSPARENT);
-            drawCentered(dc, cx, cy - r, _fNum, label);
-        }
+        drawStepsIcon(dc, cx, cy - r, r * 0.054, _fg);
 
         // Battery dots, a little heavier than the stroke.
-        var cells = batteryCells(batt);
-        var on = charging ? _green : (low ? _red : _fg);
+        var low = battery() < LOW_LEVEL;
+        var stats = System.getSystemStats();
+        var charging = (stats has :charging) && stats.charging;
+        var full = charging ? _green : (low ? _red : _fg);
+        var half = charging ? _greenHalf : (low ? _redHalf : _half);
+        drawBatteryDots(dc, cx, cy, r, sw * 0.68, full, half, _track);
+
+        drawStairs(dc, cx, cy, r, _fg, _track, true);
+    }
+
+    // Two footprints, centred on (cx, cy); s is the scale (1 unit = s px).
+    private function drawStepsIcon(dc as Dc, cx as Float, cy as Float, s as Float, color as Number) as Void {
+        var x = cx - 4.9 * s;
+        var y = cy + 0.2 * s;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(x + 2.6 * s, y - 1.2 * s, 1.9 * s, 3.1 * s);
+        dc.fillEllipse(x + 2.6 * s, y + 3.6 * s, 1.3 * s, 1.1 * s);
+        dc.fillEllipse(x + 7.2 * s, y - 3.2 * s, 1.9 * s, 3.1 * s);
+        dc.fillEllipse(x + 7.2 * s, y + 1.6 * s, 1.3 * s, 1.1 * s);
+    }
+
+    // Four dots, eight steps: a dot is grey for its first half, white when
+    // full. At least one step shows while there is any charge left.
+    private function drawBatteryDots(dc as Dc, cx as Float, cy as Float, r as Float, dotR as Float,
+                                     full as Number, half as Number, off as Number) as Void {
+        var b = battery();
+        var steps = Math.round(b / 12.5).toNumber();
+        if (steps == 0 && b > 0) {
+            steps = 1;
+        }
         for (var i = 0; i < 4; i++) {
             var pt = polar(cx, cy, r, DOT_FIRST - i * DOT_STEP);
-            dc.setColor(i < cells ? on : _track, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(pt[0], pt[1], sw * 0.68);
+            var c = steps >= 2 * i + 2 ? full : (steps == 2 * i + 1 ? half : off);
+            dc.setColor(c, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(pt[0], pt[1], dotR);
         }
-
-        drawStairs(dc, cx, cy, r, _fg, _track);
     }
 
     // A solid stair silhouette: five blocks rising to the right on a flat
     // floor, with no gaps, so it reads as stairs and not as signal bars.
-    // Lit blocks show floors towards the goal (all lit from 1x on).
+    // Lit blocks show floors towards the goal (all lit from 1x on); from 2x
+    // the factor is knocked out of the lit stairs in black.
     private function drawStairs(dc as Dc, cx as Float, cy as Float, r as Float,
-                                onColor as Number, offColor as Number) as Void {
-        var w = r * 0.92;
-        var h = r * 0.74;
+                                onColor as Number, offColor as Number, showFactor as Boolean) as Void {
+        var w = r * 1.16;
+        var h = r * 0.90;
         var x0 = cx - w / 2;
-        var floorY = Math.round(cy + h / 2 + r * 0.04).toNumber();
+        var floorY = Math.round(cy + h / 2 + r * 0.03).toNumber();
 
         var floors = floorProgress();
         var lit = floors >= 1 ? 5 : (floors * 5 + 0.0001).toNumber();
@@ -258,6 +281,12 @@ class FaceView extends WatchUi.WatchFace {
             var top = Math.round(floorY - h * (i + 1) / 5).toNumber();
             dc.setColor(i < lit ? onColor : offColor, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(xa, top, xb - xa, floorY - top);
+        }
+
+        var factor = floors.toNumber();
+        if (showFactor && factor >= 2) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            drawBaseline(dc, x0 + w * 0.70, floorY - r * 0.09, _fNum, factor.toString() + "×");
         }
     }
 
@@ -271,34 +300,15 @@ class FaceView extends WatchUi.WatchFace {
         return b < 0 ? 0 : (b > 100 ? 100 : b);
     }
 
-    // Dots lit: 0..4, at least one while there is any charge left.
-    private function batteryCells(b as Number) as Number {
-        var c = Math.round(b / 25.0).toNumber();
-        return (c == 0 && b > 0) ? 1 : c;
-    }
-
     private function batteryDays() as Number? {
         if (DEMO) {
-            return 5;
+            return 6;
         }
         var stats = System.getSystemStats();
         if (!(stats has :batteryInDays) || stats.batteryInDays == null) {
             return null;
         }
         return stats.batteryInDays.toNumber();
-    }
-
-    // Percent of the daily step goal, not capped (can exceed 100).
-    private function stepPercent() as Number {
-        if (DEMO) {
-            return 74;
-        }
-        var info = ActivityMonitor.getInfo();
-        var goal = info.stepGoal;
-        if (info.steps == null || goal == null || goal <= 0) {
-            return 0;
-        }
-        return (info.steps * 100 / goal).toNumber();
     }
 
     // 0..1
@@ -366,10 +376,9 @@ class FaceView extends WatchUi.WatchFace {
         return (n > 0 && s.substring(n - 1, n).equals(".")) ? s.substring(0, n - 1) as String : s;
     }
 
-    // Text with extra tracking, vertically centred on y. leftAligned starts
-    // at x; otherwise the text ends at x.
+    // Text with extra tracking, centred on (x, y).
     private function drawSpaced(dc as Dc, x as Float, y as Float, text as String,
-                                track as Number, leftAligned as Boolean) as Void {
+                                track as Number, color as Number) as Void {
         var font = _fSide;
         if (font == null) {
             return;
@@ -380,8 +389,8 @@ class FaceView extends WatchUi.WatchFace {
             total += dc.getTextWidthInPixels(chars[i].toString(), font);
         }
         total += track * (chars.size() - 1);
-        var left = leftAligned ? x : x - total;
-        dc.setColor(_side, Graphics.COLOR_TRANSPARENT);
+        var left = x - total / 2;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < chars.size(); i++) {
             var c = chars[i].toString();
             dc.drawText(left, y, font, c, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -395,15 +404,5 @@ class FaceView extends WatchUi.WatchFace {
             return;
         }
         dc.drawText(x, y - Graphics.getFontAscent(font), font, txt, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    // Digits centred on (x, y): the figures' visual middle, not the line box.
-    private function drawCentered(dc as Dc, x as Float, y as Float, font as FontResource?, txt as String) as Void {
-        if (font == null) {
-            return;
-        }
-        // Figures are about 0.72 of the ascent tall and sit on the baseline.
-        var asc = Graphics.getFontAscent(font);
-        drawBaseline(dc, x, y + asc * 0.36, font, txt);
     }
 }

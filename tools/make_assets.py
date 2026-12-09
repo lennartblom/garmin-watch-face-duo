@@ -27,16 +27,16 @@ UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
 
 # id -> (size as fraction of width, characters, axes, tracking as fraction of width)
 FONTS = {
-    "time": (138 / 280, DIGITS + ":", TIME_AXES + ",wght=420", 0),
-    "timeaod": (138 / 280, DIGITS + ":", TIME_AXES + ",wght=250", 0),
+    "time": (128 / 280, DIGITS + ":", TIME_AXES + ",wght=420", 0),
+    "timeaod": (128 / 280, DIGITS + ":", TIME_AXES + ",wght=250", 0),
     "date": (16 / 280, UPPER + DIGITS + ",. ", "opsz=16,wdth=100,wght=500", 0.7 / 280),
-    "num": (12 / 280, DIGITS + "×", "opsz=12,wdth=70,wght=600", 0),
+    "num": (10 / 280, DIGITS + "×", "opsz=10,wdth=70,wght=700", 0),
 }
 
-# MIP screens draw a larger glyph (see FaceView GLYPH_R_MIP), so its numbers
-# grow with it and stay readable on the coarser pixels.
+# MIP screens draw a larger glyph (see FaceView GLYPH_R_MIP), so the floors
+# factor inside the stairs grows with it.
 MIP = (260, 280)
-NUM_MIP = 15 / 280
+NUM_MIP = 12.5 / 280
 
 
 def make_icon(size: int, out: Path) -> None:
