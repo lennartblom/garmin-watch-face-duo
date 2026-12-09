@@ -33,6 +33,11 @@ FONTS = {
     "num": (12 / 280, DIGITS + "×", "opsz=12,wdth=70,wght=600", 0),
 }
 
+# MIP screens draw a larger glyph (see FaceView GLYPH_R_MIP), so its numbers
+# grow with it and stay readable on the coarser pixels.
+MIP = (260, 280)
+NUM_MIP = 15 / 280
+
 
 def make_icon(size: int, out: Path) -> None:
     """The glyph itself: open white arc, four dots, on black."""
@@ -65,6 +70,8 @@ def main() -> None:
         draw.mkdir(parents=True, exist_ok=True)
         entries = []
         for fid, (frac, chars, axes, track) in FONTS.items():
+            if fid == "num" and w in MIP:
+                frac = NUM_MIP
             px = round(w * frac)
             subprocess.run([sys.executable, str(maker), str(FLEX), str(px), chars, str(fonts / fid),
                             axes, f"{w * track:.2f}"], check=True)

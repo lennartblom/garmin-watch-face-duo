@@ -24,7 +24,8 @@ class FaceView extends WatchUi.WatchFace {
     const DATE_BASE = 80.0;
     const TIME_BASE = 196.0;
     const GLYPH_Y = 238.0;
-    const GLYPH_R = 22.0;
+    const GLYPH_R = 22.0;       // AMOLED: small detail, plenty of pixels
+    const GLYPH_R_MIP = 27.0;   // MIP: fewer, bigger pixels, so a bit larger
 
     // Glyph angles in clock degrees (0 = 12 o'clock, clockwise). The arc
     // runs from about 8 over 12 to 4 o'clock; the dots continue the circle
@@ -49,6 +50,7 @@ class FaceView extends WatchUi.WatchFace {
     (:release) const DEMO = false;
 
     private var _oled as Boolean = false;
+    private var _glyphR as Float = GLYPH_R_MIP;
     private var _sleeping as Boolean = false;
 
     private var _fTime as FontResource?;
@@ -62,6 +64,7 @@ class FaceView extends WatchUi.WatchFace {
         var ds = System.getDeviceSettings();
         _oled = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
         if (_oled) {
+            _glyphR = GLYPH_R;
             _fg = 0xF2F2F7;
             _date = 0xEBEBF0;
             _track = 0x3A3A3C;
@@ -103,7 +106,7 @@ class FaceView extends WatchUi.WatchFace {
         }
         drawDate(dc, cx, DATE_BASE * k, _date);
         drawTime(dc, cx, TIME_BASE * k, _fTime, _fg);
-        drawGlyph(dc, cx, GLYPH_Y * k, GLYPH_R * k);
+        drawGlyph(dc, cx, GLYPH_Y * k, _glyphR * k);
     }
 
     // ---- AMOLED always-on ------------------------------------------------
