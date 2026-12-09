@@ -54,7 +54,9 @@ class FaceView extends WatchUi.WatchFace {
     private var _half as Number = 0xAAAAAA;
     private var _date as Number = 0xFFFFFF;
     private var _track as Number = 0x555555;
-    private var _red as Number = 0xFF5555;
+    // Garmin's own warning red: #FF0000 on the MIP fenix, #E23F3F on AMOLED
+    // (the destructive and reject icons in the device files).
+    private var _red as Number = 0xFF0000;
     private var _redHalf as Number = 0xAA0000;
     // Garmin's own "done" green: #00AA00 on the MIP fenix, #6EC64F on AMOLED
     // (the completion and positive icons in the device files).
@@ -100,8 +102,8 @@ class FaceView extends WatchUi.WatchFace {
             _half = 0x8E8E93;
             _date = 0xEBEBF0;
             _track = 0x3A3A3C;
-            _red = 0xFF453A;
-            _redHalf = 0x8A2A24;
+            _red = 0xE23F3F;
+            _redHalf = 0x7A2222;
             _green = 0x6EC64F;
             _greenHalf = 0x3A6A2A;
             _greenDim = 0x3C6C2B;
@@ -223,7 +225,7 @@ class FaceView extends WatchUi.WatchFace {
         }
         var low = battery() < LOW_LEVEL;
         drawBatteryDots(dc, cx, gy, r, 1.6 * k,
-            low ? 0xA0302A : 0x6E6E73, low ? 0x5A1C18 : 0x48484A, 0x2C2C2E);
+            low ? 0x9A2B2B : 0x6E6E73, low ? 0x561818 : 0x48484A, 0x2C2C2E);
         drawStairs(dc, cx, gy, r, litColor(floorProgress() >= 1.0, 0x6E6E73, _greenDim), 0x2C2C2E, false);
     }
 
