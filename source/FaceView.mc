@@ -44,6 +44,7 @@ class FaceView extends WatchUi.WatchFace {
     const ARC_START = 238.0;
     const ARC_END = 482.0;
     const ICON_GAP = 31.0;      // half-width of the top gap for the steps icon
+    const MIP_DISC = 1.5;       // MIP arc: radius of the stamped discs
     const DOT_FIRST = 214.8;
     const DOT_STEP = 23.2;
     const LOW_LEVEL = 20;       // percent
@@ -422,6 +423,10 @@ class FaceView extends WatchUi.WatchFace {
             return;
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        if (!_oled) {
+            stampArc(dc, cx, cy, r, MIP_DISC, a0, a1);
+            return;
+        }
         var pen = Math.round(w).toNumber();
         pen = pen < 1 ? 1 : pen;
         dc.setPenWidth(pen);
@@ -435,6 +440,20 @@ class FaceView extends WatchUi.WatchFace {
             var p1 = polar(cx, cy, r, a1);
             dc.fillCircle(p0[0], p0[1], cr);
             dc.fillCircle(p1[0], p1[1], cr);
+        }
+    }
+
+    // MIP has no anti-aliasing: drawArc plus round caps never line up there
+    // (hooks and lumps at the ends). Instead the arc is a run of identical
+    // discs on whole pixels, one per pixel of path, so body and ends are one
+    // shape: even width and naturally round caps.
+    private function stampArc(dc as Dc, cx as Float, cy as Float, r as Float, rad as Float,
+                              a0 as Float, a1 as Float) as Void {
+        var n = Math.ceil(Math.toRadians(a1 - a0) * r).toNumber();
+        n = n < 1 ? 1 : n;
+        for (var i = 0; i <= n; i++) {
+            var p = polar(cx, cy, r, a0 + (a1 - a0) * i / n);
+            dc.fillCircle(Math.round(p[0]), Math.round(p[1]), rad);
         }
     }
 
