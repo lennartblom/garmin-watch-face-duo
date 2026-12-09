@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 FLEX = ROOT / "tools/fonts/RobotoFlex.ttf"
 ROUNDED = ROOT / "tools/fonts/MPLUSRounded1c-Medium.ttf"
+ROUNDED_REGULAR = ROOT / "tools/fonts/MPLUSRounded1c-Regular.ttf"
 TIME_AXES = "opsz=144,wdth=25,YTFI=788"
 
 # Screen width -> launcher icon size (from the device compiler.json files).
@@ -44,6 +45,9 @@ NUM_MIP = 12.5 / 280
 # ...and needs a wider gap between hours and minutes, so the big time
 # shrinks a little to keep the outer digits on the screen.
 TIME_MIP = 272 / 280
+# Small smoothed text crumbles on MIP's four grey levels, so the date there is
+# the lighter Regular weight, 13/14 px, crisp 1-bit, with 1 px extra spacing.
+DATE_MIP = (ROUNDED_REGULAR, 13 / 260, 1)
 
 
 def make_icon(size: int, out: Path) -> None:
@@ -81,10 +85,15 @@ def main() -> None:
                 frac = NUM_MIP
             if fid == "time" and w in MIP:
                 frac = TIME_MIP
+            mono = fid == "date" and w in MIP
+            if mono:
+                ttf, frac, track_px = DATE_MIP
+                track = track_px / w
             px = round(w * frac)
             subprocess.run([sys.executable, str(maker), str(ttf), str(px), chars, str(fonts / fid),
-                            axes, f"{w * track:.2f}"], check=True)
-            entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="true" />')
+                            axes, f"{w * track:.2f}"] + (["mono"] if mono else []), check=True)
+            aa = "false" if mono else "true"
+            entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="{aa}" />')
         (fonts / "fonts.xml").write_text("<fonts>\n" + "\n".join(entries) + "\n</fonts>\n")
         make_icon(icon, draw / "launcher_icon.png")
         (draw / "drawables.xml").write_text(

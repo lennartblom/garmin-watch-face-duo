@@ -3,7 +3,8 @@
 Usage: python make_font.py <font.ttf> <px size> <chars> <out basename> [variation]
 The optional variation is either a named instance of a variable font
 (e.g. Regular) or axis values like "wdth=25,wght=420,YTFI=788,opsz=144",
-or "-" for none. An optional last argument adds tracking (px between letters).
+or "-" for none. An optional sixth argument adds tracking (px between letters);
+a seventh, "mono", renders crisp 1-bit glyphs without smoothing (for MIP).
 Glyphs are white on transparent; Connect IQ tints them with the draw colour.
 """
 import sys
@@ -20,6 +21,7 @@ AXIS_TAGS = {
     "YTDE": b"Parametric Descender Depth", "YTFI": b"Parametric Figure Height",
 }
 tracking = float(sys.argv[6]) if len(sys.argv) > 6 else 0.0
+mono = len(sys.argv) > 7 and sys.argv[7] == "mono"
 if len(sys.argv) > 5 and sys.argv[5] != "-":
     var = sys.argv[5]
     if "=" in var:
@@ -52,6 +54,8 @@ height = y + row_h + pad
 
 img = Image.new("RGBA", (width, height), (255, 255, 255, 0))
 draw = ImageDraw.Draw(img)
+if mono:
+    draw.fontmode = "1"
 for ch, gx, gy, w, h, l, t in places:
     draw.text((gx - l, gy - t), ch, font=font, fill=(255, 255, 255, 255), anchor="la")
 img.save(out.with_suffix(".png"))

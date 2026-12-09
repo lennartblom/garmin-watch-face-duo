@@ -56,7 +56,8 @@ Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
 The numerals are Roboto Flex (OFL, `tools/fonts/`) at width 25 and maximum
 figure height: tall and narrow by design, not stretched. The date is
 M PLUS Rounded 1c (OFL), the closest open match to Apple's SF Compact
-Rounded. The battery days use Garmin's Roboto Condensed system font, as on
+Rounded; on MIP the lighter Regular weight, crisp without smoothing, so it
+stays legible on the coarse pixels. The battery days use Garmin's Roboto Condensed system font, as on
 Hairline. Bitmap fonts and launcher icons per resolution are generated into `resources-round-<W>x<W>/`:
 
 ```bash
