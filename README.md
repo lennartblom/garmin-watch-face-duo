@@ -48,6 +48,17 @@ Simulator captures of the demo scenes (`tools/demo_build.sh <device> <scene>`).
 - Green goals style: the same scene with the *Green goals* style
   (`tools/demo_build.sh <device> 2 <out.prg> goals`).
 
+## Layout
+
+| Path | What |
+|---|---|
+| `source/` | The watch face: `FaceView.mc` draws everything, `FaceDelegate.mc` handles press-and-hold and the editor, `FaceApp.mc` wires them up |
+| `resources/`, `resources-deu/` | Strings (English, German) and the styles for the watch face editor |
+| `generated/` | Bitmap fonts and launcher icons per screen size, made by `tools/make_assets.py`; don't edit by hand |
+| `tools/` | Build scripts, font and icon generators, source fonts with licences |
+| `docs/screenshots/` | Simulator captures for this README |
+| `bin/` | Build output, not in git |
+
 ## Build
 
 ```bash
@@ -67,7 +78,7 @@ Inter (OFL), the closest open match to Apple's SF Pro, with its open 6 and
 9 as defaults (`tools/open_digits.py`, needs fonttools) and a touch lighter
 on MIP, so 9 never reads as 8 on the coarse pixels. The battery days use
 Garmin's Roboto Condensed system font, as on Hairline. Bitmap fonts and
-launcher icons per resolution are generated into `resources-round-<W>x<W>/`:
+launcher icons per resolution are generated into `generated/round-<W>x<W>/`:
 
 ```bash
 python tools/make_assets.py   # needs Pillow

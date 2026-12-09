@@ -1,7 +1,7 @@
 """Generate the per-resolution bitmap fonts and launcher icons.
 
 Usage: python tools/make_assets.py
-Needs Pillow. Writes resources-round-<W>x<W>/{fonts,drawables}/.
+Needs Pillow. Writes generated/round-<W>x<W>/{fonts,drawables}/.
 
 The time is Roboto Flex (OFL, tools/fonts/), a variable font whose width and
 figure-height axes give the tall, narrow, Apple-like numerals without
@@ -74,7 +74,7 @@ def make_icon(size: int, out: Path) -> None:
 def main() -> None:
     maker = ROOT / "tools/make_font.py"
     for w, icon in SCREENS.items():
-        base = ROOT / f"resources-round-{w}x{w}"
+        base = ROOT / f"generated/round-{w}x{w}"
         fonts = base / "fonts"
         draw = base / "drawables"
         fonts.mkdir(parents=True, exist_ok=True)
