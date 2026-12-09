@@ -32,8 +32,8 @@ Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
 ## Type
 
 The numerals are Roboto Flex (OFL, `tools/fonts/`) at width 25 and maximum
-figure height: tall and narrow by design, not stretched. The date uses the
-same family at normal width. Bitmap fonts and launcher icons per resolution
+figure height: tall and narrow by design, not stretched. The date and the
+battery days use Garmin's Roboto Condensed system font, as on Hairline. Bitmap fonts and launcher icons per resolution
 are generated into `resources-round-<W>x<W>/`:
 
 ```bash

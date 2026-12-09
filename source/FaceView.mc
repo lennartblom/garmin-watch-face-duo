@@ -25,7 +25,7 @@ class FaceView extends WatchUi.WatchFace {
     const REF = 280.0;
 
     // Layout on the 280 px sketch.
-    const DATE_BASE = 74.0;
+    const DATE_Y = 70.0;        // vertical centre of the date line
     const TIME_BASE = 186.0;
     const GLYPH_Y = 224.0;
     const GLYPH_Y_MIP = 227.0;
@@ -70,6 +70,8 @@ class FaceView extends WatchUi.WatchFace {
     // Battery days: Garmin's Roboto Condensed, same size, grey and tracking
     // as the battery days on Hairline.
     private var _fSide as FontType?;
+    // Date: the same Roboto Condensed, one step larger than the battery days.
+    private var _fDateV as FontType?;
     private var _dateFmt as String = "$1$, $3$ $2$";
 
     function initialize() {
@@ -99,11 +101,16 @@ class FaceView extends WatchUi.WatchFace {
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
 
         _fSide = _fDate;
+        _fDateV = _fDate;
         if (Graphics has :getVectorFont) {
             var hk = dc.getWidth() / 2.0 / 130.0;
             var f = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (12 * hk).toNumber() });
             if (f != null) {
                 _fSide = f;
+            }
+            var d = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (14 * hk).toNumber() });
+            if (d != null) {
+                _fDateV = d;
             }
         }
     }
@@ -133,7 +140,7 @@ class FaceView extends WatchUi.WatchFace {
         }
         var gy = _glyphY * k;
         var r = _glyphR * k;
-        drawDate(dc, cx, DATE_BASE * k, _date);
+        drawDate(dc, cx, DATE_Y * k, _date);
         drawTime(dc, cx, TIME_BASE * k, _fTime, _fg);
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
@@ -170,13 +177,13 @@ class FaceView extends WatchUi.WatchFace {
 
     // ---- elements ----------------------------------------------------------
 
-    // "WED, DEC 9" / "MI, 9. DEZ": small caps-height line just above the time.
-    private function drawDate(dc as Dc, cx as Float, baseline as Float, color as Number) as Void {
+    // "WED, DEC 9" / "MI, 9. DEZ" in Hairline's Roboto Condensed, letter-spaced,
+    // centred on y just above the time.
+    private function drawDate(dc as Dc, cx as Float, y as Float, color as Number) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dow = stripDot(info.day_of_week as String).toUpper();
         var mon = stripDot(info.month as String).toUpper();
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawBaseline(dc, cx, baseline, _fDate, Lang.format(_dateFmt, [dow, info.day, mon]));
+        drawSpaced(dc, _fDateV, cx, y, Lang.format(_dateFmt, [dow, info.day, mon]), 1, color);
     }
 
     private function drawTime(dc as Dc, cx as Float, baseline as Float, font as FontResource?, color as Number) as Void {
@@ -199,7 +206,7 @@ class FaceView extends WatchUi.WatchFace {
         if (days == null) {
             return;
         }
-        drawSpaced(dc, cx, y, days.toString() + "d", 1, battery() < LOW_LEVEL ? _red : _side);
+        drawSpaced(dc, _fSide, cx, y, days.toString() + "d", 1, battery() < LOW_LEVEL ? _red : _side);
     }
 
     // r is the arc's centre line.
@@ -377,9 +384,8 @@ class FaceView extends WatchUi.WatchFace {
     }
 
     // Text with extra tracking, centred on (x, y).
-    private function drawSpaced(dc as Dc, x as Float, y as Float, text as String,
+    private function drawSpaced(dc as Dc, font as FontType?, x as Float, y as Float, text as String,
                                 track as Number, color as Number) as Void {
-        var font = _fSide;
         if (font == null) {
             return;
         }
