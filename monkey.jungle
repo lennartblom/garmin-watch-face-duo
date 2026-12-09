@@ -1,0 +1,3 @@
+project.manifest = manifest.xml
+# Fonts and launcher icons per resolution live in resources-round-<W>x<W>/,
+# which the compiler picks up automatically for each device.

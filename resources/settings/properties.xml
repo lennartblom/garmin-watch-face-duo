@@ -1,0 +1,6 @@
+<properties>
+    <!-- 0 = phone connection icon, 1 = heart rate, 2 = empty -->
+    <property id="CenterMode" type="number">0</property>
+    <!-- 0 = steps, 1 = floors, 2 = intensity minutes (week) -->
+    <property id="GoalType" type="number">0</property>
+</properties>

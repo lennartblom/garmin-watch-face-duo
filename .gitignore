@@ -1,0 +1,6 @@
+bin/
+*.prg
+*.iq
+developer_key*
+.DS_Store
+__pycache__/

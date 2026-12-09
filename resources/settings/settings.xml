@@ -1,0 +1,16 @@
+<settings>
+    <setting propertyKey="@Properties.CenterMode" title="@Strings.CenterTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.CenterPhone</listEntry>
+            <listEntry value="1">@Strings.CenterHr</listEntry>
+            <listEntry value="2">@Strings.CenterNone</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.GoalType" title="@Strings.GoalTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GoalSteps</listEntry>
+            <listEntry value="1">@Strings.GoalFloors</listEntry>
+            <listEntry value="2">@Strings.GoalIntensity</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

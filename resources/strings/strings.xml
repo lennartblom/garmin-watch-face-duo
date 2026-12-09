@@ -1,0 +1,15 @@
+<strings>
+    <string id="AppName">Duo</string>
+    <!-- $1$ weekday, $2$ day, $3$ month -->
+    <string id="DateFmt">$1$ $2$ $3$</string>
+
+    <string id="CenterTitle">Centre</string>
+    <string id="CenterPhone">Phone connection</string>
+    <string id="CenterHr">Heart rate</string>
+    <string id="CenterNone">Empty</string>
+
+    <string id="GoalTitle">Dots</string>
+    <string id="GoalSteps">Steps</string>
+    <string id="GoalFloors">Floors</string>
+    <string id="GoalIntensity">Intensity minutes (week)</string>
+</strings>
