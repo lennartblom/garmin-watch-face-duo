@@ -18,6 +18,19 @@ Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
 (fenix 8 / 8 Pro / 9 / 9 Pro). On AMOLED, always-on switches to a thin grey
 layout without the date that moves a few pixels every minute.
 
+## Screenshots
+
+Simulator captures of the demo scenes (`tools/demo_build.sh <device> <scene>`).
+
+| | Everyday | Low battery | Goals crushed | Always-on |
+|---|---|---|---|---|
+| **AMOLED** (fenix 8 43mm) | ![](docs/screenshots/amoled-everyday.jpg) | ![](docs/screenshots/amoled-low-battery.jpg) | ![](docs/screenshots/amoled-goals.jpg) | ![](docs/screenshots/amoled-always-on.jpg) |
+| **MIP** (fenix 8 Solar 47mm) | ![](docs/screenshots/mip-everyday.jpg) | ![](docs/screenshots/mip-low-battery.jpg) | ![](docs/screenshots/mip-goals.jpg) | – |
+
+- Everyday: 68 % battery (6 days), 74 % of the step goal, floors goal 2.3×.
+- Low battery: 14 % (1 day), 38 % steps, 60 % of the floors goal.
+- Goals crushed: 91 % (9 days), step goal reached, floors goal 3.2×.
+
 ## Build
 
 ```bash

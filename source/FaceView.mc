@@ -55,8 +55,13 @@ class FaceView extends WatchUi.WatchFace {
     private var _side as Number = 0xAAAAAA;
 
     // Debug builds (without -r) show fixed demo values for screenshots.
+    // DEMO_SCENE picks the set: 0 everyday, 1 low battery, 2 goals crushed.
+    // tools/screenshots.sh rewrites it per capture.
     (:debug) const DEMO = true;
     (:release) const DEMO = false;
+    const DEMO_SCENE = 0;
+    //                       battery, days, steps, floors
+    const DEMO_VALUES = [[68, 6, 0.74, 2.3], [14, 1, 0.38, 0.6], [91, 9, 1.0, 3.2]];
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
@@ -301,7 +306,7 @@ class FaceView extends WatchUi.WatchFace {
 
     private function battery() as Number {
         if (DEMO) {
-            return 68;
+            return DEMO_VALUES[DEMO_SCENE][0];
         }
         var b = System.getSystemStats().battery.toNumber();
         return b < 0 ? 0 : (b > 100 ? 100 : b);
@@ -309,7 +314,7 @@ class FaceView extends WatchUi.WatchFace {
 
     private function batteryDays() as Number? {
         if (DEMO) {
-            return 6;
+            return DEMO_VALUES[DEMO_SCENE][1];
         }
         var stats = System.getSystemStats();
         if (!(stats has :batteryInDays) || stats.batteryInDays == null) {
@@ -321,7 +326,7 @@ class FaceView extends WatchUi.WatchFace {
     // 0..1
     private function stepProgress() as Float {
         if (DEMO) {
-            return 0.74;
+            return DEMO_VALUES[DEMO_SCENE][2];
         }
         var info = ActivityMonitor.getInfo();
         var goal = info.stepGoal;
@@ -335,7 +340,7 @@ class FaceView extends WatchUi.WatchFace {
     // Multiple of the floors goal, unclamped (2.4 = goal reached 2.4 times).
     private function floorProgress() as Float {
         if (DEMO) {
-            return 2.3;
+            return DEMO_VALUES[DEMO_SCENE][3];
         }
         var info = ActivityMonitor.getInfo();
         if (!(info has :floorsClimbed) || info.floorsClimbed == null
