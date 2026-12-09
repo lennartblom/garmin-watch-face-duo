@@ -1,15 +1,14 @@
-info face="RobotoFlex" size=208 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0
-common lineHeight=244 base=193 scaleW=512 scaleH=168 pages=1 packed=0
+info face="RobotoFlex" size=477 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0
+common lineHeight=560 base=443 scaleW=512 scaleH=751 pages=1 packed=0
 page id=0 file="timeaod.png"
-chars count=11
-char id=48 x=2 y=2 width=29 height=160 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=49 x=33 y=2 width=29 height=159 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=50 x=64 y=2 width=29 height=159 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=51 x=95 y=2 width=29 height=161 xoffset=0 yoffset=33 xadvance=29 page=0 chnl=15
-char id=52 x=126 y=2 width=29 height=159 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=53 x=157 y=2 width=29 height=160 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=54 x=188 y=2 width=29 height=162 xoffset=0 yoffset=32 xadvance=29 page=0 chnl=15
-char id=55 x=219 y=2 width=29 height=159 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=56 x=250 y=2 width=30 height=161 xoffset=-1 yoffset=33 xadvance=29 page=0 chnl=15
-char id=57 x=282 y=2 width=29 height=164 xoffset=0 yoffset=34 xadvance=29 page=0 chnl=15
-char id=58 x=313 y=2 width=18 height=84 xoffset=0 yoffset=110 xadvance=18 page=0 chnl=15
+chars count=10
+char id=48 x=2 y=2 width=53 height=366 xoffset=0 yoffset=79 xadvance=53 page=0 chnl=15
+char id=49 x=57 y=2 width=53 height=364 xoffset=0 yoffset=79 xadvance=53 page=0 chnl=15
+char id=50 x=112 y=2 width=53 height=366 xoffset=0 yoffset=78 xadvance=53 page=0 chnl=15
+char id=51 x=167 y=2 width=53 height=367 xoffset=0 yoffset=78 xadvance=53 page=0 chnl=15
+char id=52 x=222 y=2 width=53 height=364 xoffset=0 yoffset=79 xadvance=53 page=0 chnl=15
+char id=53 x=277 y=2 width=53 height=366 xoffset=0 yoffset=79 xadvance=53 page=0 chnl=15
+char id=54 x=332 y=2 width=53 height=369 xoffset=0 yoffset=76 xadvance=53 page=0 chnl=15
+char id=55 x=387 y=2 width=53 height=364 xoffset=0 yoffset=79 xadvance=53 page=0 chnl=15
+char id=56 x=442 y=2 width=56 height=367 xoffset=-3 yoffset=78 xadvance=53 page=0 chnl=15
+char id=57 x=2 y=373 width=53 height=376 xoffset=0 yoffset=78 xadvance=53 page=0 chnl=15

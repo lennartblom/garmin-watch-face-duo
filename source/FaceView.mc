@@ -7,8 +7,10 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-// Big, tall digital time with a small date above it and a compact status
-// glyph below, in the style of the iPhone battery / signal indicator:
+// Hours and minutes as large as the round screen allows, bleeding off its
+// edge, with no colon: a compact status glyph sits in the gap between them,
+// in the style of the iPhone battery / signal indicator. A small rounded
+// date runs along the top.
 //   arc (open at the bottom)  steps towards the daily goal, labelled by a
 //                             small footprints icon in a gap at the top
 //   four dots in the gap      battery in eight steps: each dot is off, grey
@@ -25,10 +27,11 @@ class FaceView extends WatchUi.WatchFace {
     const REF = 280.0;
 
     // Layout on the 280 px sketch.
-    const DATE_Y = 70.0;        // vertical centre of the date line
-    const TIME_BASE = 186.0;
-    const GLYPH_Y = 224.0;
-    const GLYPH_Y_MIP = 227.0;
+    const DATE_Y = 27.0;        // vertical centre of the date line
+    const TIME_BASE = 265.0;
+    const TIME_BASE_MIP = 258.0; // MIP digits are a little smaller
+    const GLYPH_Y = 144.0;      // glyph centre; the battery days hang below
+    const GAP_PAD = 2.5;        // air between the glyph and the digits
     const GLYPH_R = 22.0;       // AMOLED: small detail, plenty of pixels
     const GLYPH_R_MIP = 27.0;   // MIP: fewer, bigger pixels, so a bit larger
 
@@ -65,7 +68,6 @@ class FaceView extends WatchUi.WatchFace {
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
-    private var _glyphY as Float = GLYPH_Y_MIP;
     private var _sleeping as Boolean = false;
 
     private var _fTime as FontResource?;
@@ -75,8 +77,6 @@ class FaceView extends WatchUi.WatchFace {
     // Battery days: Garmin's Roboto Condensed, same size, grey and tracking
     // as the battery days on Hairline.
     private var _fSide as FontType?;
-    // Date: the same Roboto Condensed, one step larger than the battery days.
-    private var _fDateV as FontType?;
     private var _dateFmt as String = "$1$, $3$ $2$";
 
     function initialize() {
@@ -85,7 +85,6 @@ class FaceView extends WatchUi.WatchFace {
         _oled = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
         if (_oled) {
             _glyphR = GLYPH_R;
-            _glyphY = GLYPH_Y;
             _fg = 0xF2F2F7;
             _half = 0x8E8E93;
             _date = 0xEBEBF0;
@@ -106,16 +105,11 @@ class FaceView extends WatchUi.WatchFace {
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
 
         _fSide = _fDate;
-        _fDateV = _fDate;
         if (Graphics has :getVectorFont) {
             var hk = dc.getWidth() / 2.0 / 130.0;
             var f = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (12 * hk).toNumber() });
             if (f != null) {
                 _fSide = f;
-            }
-            var d = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (14 * hk).toNumber() });
-            if (d != null) {
-                _fDateV = d;
             }
         }
     }
@@ -143,27 +137,28 @@ class FaceView extends WatchUi.WatchFace {
             drawAlwaysOn(dc, cx, k);
             return;
         }
-        var gy = _glyphY * k;
+        var gy = GLYPH_Y * k;
         var r = _glyphR * k;
         drawDate(dc, cx, DATE_Y * k, _date);
-        drawTime(dc, cx, TIME_BASE * k, _fTime, _fg);
+        drawTime(dc, cx, (_oled ? TIME_BASE : TIME_BASE_MIP) * k, halfGap(r, k), _fTime, _fg);
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
     }
 
     // ---- AMOLED always-on ------------------------------------------------
-    // Burn-in rules: few lit pixels, nothing static. Thin grey time, the
-    // glyph as hairlines, the whole face wandering over a 3 x 3 grid once
-    // a minute. No date, no icon, no battery days.
+    // Burn-in rules: few lit pixels (about 4 % here), nothing static. The
+    // same big split time in the thinnest weight and grey, the glyph as
+    // hairlines, the whole face wandering over a 3 x 3 grid once a minute.
+    // No date, no icon, no battery days.
     private function drawAlwaysOn(dc as Dc, cx as Float, k as Float) as Void {
         var m = System.getClockTime().min;
         var dx = ((m % 3) - 1) * 5 * k;
         var dy = (((m / 3) % 3) - 1) * 5 * k;
         cx += dx;
-        drawTime(dc, cx, TIME_BASE * k + dy, _fTimeAod, 0x8E8E93);
-
-        var gy = _glyphY * k + dy;
+        var gy = GLYPH_Y * k + dy;
         var r = _glyphR * k;
+        drawTime(dc, cx, TIME_BASE * k + dy, halfGap(r, k), _fTimeAod, 0x8E8E93);
+
         var pen = (1.5 * k).toNumber();
         dc.setPenWidth(pen < 1 ? 1 : pen);
 
@@ -182,27 +177,41 @@ class FaceView extends WatchUi.WatchFace {
 
     // ---- elements ----------------------------------------------------------
 
-    // "WED, DEC 9" / "MI, 9. DEZ" in Hairline's Roboto Condensed, letter-spaced,
-    // centred on y just above the time.
+    // "WED, DEC 9" / "MI, 9. DEZ" in M PLUS Rounded (tracking is in the
+    // font), centred on y just above the time.
     private function drawDate(dc as Dc, cx as Float, y as Float, color as Number) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dow = stripDot(info.day_of_week as String).toUpper();
         var mon = stripDot(info.month as String).toUpper();
-        drawSpaced(dc, _fDateV, cx, y, Lang.format(_dateFmt, [dow, info.day, mon]), 1, color);
+        drawSpaced(dc, _fDate, cx, y, Lang.format(_dateFmt, [dow, info.day, mon]), 0, color);
     }
 
-    private function drawTime(dc as Dc, cx as Float, baseline as Float, font as FontResource?, color as Number) as Void {
-        var t = System.getClockTime();
-        var h = t.hour;
-        var hh;
-        if (System.getDeviceSettings().is24Hour) {
-            hh = h.format("%02d");
-        } else {
-            h = h % 12;
-            hh = (h == 0 ? 12 : h).toString();
+    // Half the gap between hours and minutes: the glyph's outer edge (arc
+    // stroke and dots reach about 1.1 r) plus some air.
+    private function halfGap(r as Float, k as Float) as Float {
+        return r * 1.1 + GAP_PAD * k;
+    }
+
+    // Hours ending half a gap left of the centre, minutes starting half a
+    // gap right of it; no colon.
+    private function drawTime(dc as Dc, cx as Float, baseline as Float, halfGap as Float,
+                              font as FontResource?, color as Number) as Void {
+        if (font == null) {
+            return;
         }
+        var y = baseline - Graphics.getFontAscent(font);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        drawBaseline(dc, cx, baseline, font, hh + ":" + t.min.format("%02d"));
+        dc.drawText(cx - halfGap, y, font, hours(), Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(cx + halfGap, y, font, System.getClockTime().min.format("%02d"), Graphics.TEXT_JUSTIFY_LEFT);
+    }
+
+    private function hours() as String {
+        var h = System.getClockTime().hour;
+        if (System.getDeviceSettings().is24Hour) {
+            return h.format("%02d");
+        }
+        h = h % 12;
+        return (h == 0 ? 12 : h).toString();
     }
 
     // "6d", centred under the battery dots; red when the battery is low.

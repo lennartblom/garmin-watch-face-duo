@@ -3,9 +3,10 @@
 Usage: python tools/make_assets.py
 Needs Pillow. Writes resources-round-<W>x<W>/{fonts,drawables}/.
 
-The type is Roboto Flex (OFL, tools/fonts/), a variable font whose width and
+The time is Roboto Flex (OFL, tools/fonts/), a variable font whose width and
 figure-height axes give the tall, narrow, Apple-like numerals without
-stretching. Axis values are set per font below.
+stretching. Axis values are set per font below. The date is M PLUS Rounded 1c
+(OFL), the closest open match to Apple's SF Compact Rounded.
 Sizes are fractions of the screen width, tuned on the 280 px sketch.
 """
 import os
@@ -17,6 +18,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 FLEX = ROOT / "tools/fonts/RobotoFlex.ttf"
+ROUNDED = ROOT / "tools/fonts/MPLUSRounded1c-Medium.ttf"
 TIME_AXES = "opsz=144,wdth=25,YTFI=788"
 
 # Screen width -> launcher icon size (from the device compiler.json files).
@@ -25,18 +27,23 @@ SCREENS = {260: 40, 280: 40, 416: 60, 454: 65, 466: 65}
 DIGITS = "0123456789"
 UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
 
-# id -> (size as fraction of width, characters, axes, tracking as fraction of width)
+# id -> (font file, size as fraction of width, characters, axes, tracking as fraction of width)
 FONTS = {
-    "time": (128 / 280, DIGITS + ":", TIME_AXES + ",wght=420", 0),
-    "timeaod": (128 / 280, DIGITS + ":", TIME_AXES + ",wght=250", 0),
-    "date": (16 / 280, UPPER + DIGITS + ",. ", "opsz=16,wdth=100,wght=500", 0.7 / 280),
-    "num": (10 / 280, DIGITS + "×", "opsz=10,wdth=70,wght=700", 0),
+    # As large as the round screen allows; the outer digits bleed off it.
+    "time": (FLEX, 294 / 280, DIGITS, TIME_AXES + ",wght=420", 0),
+    # Always-on: same size, thinnest weight, so only about 4 % of pixels light.
+    "timeaod": (FLEX, 294 / 280, DIGITS, TIME_AXES + ",wght=100", 0),
+    "date": (ROUNDED, 12 / 280, UPPER + DIGITS + ",. ", "-", 0.45 / 280),
+    "num": (FLEX, 10 / 280, DIGITS + "×", "opsz=10,wdth=70,wght=700", 0),
 }
 
 # MIP screens draw a larger glyph (see FaceView GLYPH_R_MIP), so the floors
 # factor inside the stairs grows with it.
 MIP = (260, 280)
 NUM_MIP = 12.5 / 280
+# ...and needs a wider gap between hours and minutes, so the big time
+# shrinks a little to keep the outer digits on the screen.
+TIME_MIP = 272 / 280
 
 
 def make_icon(size: int, out: Path) -> None:
@@ -69,11 +76,13 @@ def main() -> None:
         fonts.mkdir(parents=True, exist_ok=True)
         draw.mkdir(parents=True, exist_ok=True)
         entries = []
-        for fid, (frac, chars, axes, track) in FONTS.items():
+        for fid, (ttf, frac, chars, axes, track) in FONTS.items():
             if fid == "num" and w in MIP:
                 frac = NUM_MIP
+            if fid == "time" and w in MIP:
+                frac = TIME_MIP
             px = round(w * frac)
-            subprocess.run([sys.executable, str(maker), str(FLEX), str(px), chars, str(fonts / fid),
+            subprocess.run([sys.executable, str(maker), str(ttf), str(px), chars, str(fonts / fid),
                             axes, f"{w * track:.2f}"], check=True)
             entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="true" />')
         (fonts / "fonts.xml").write_text("<fonts>\n" + "\n".join(entries) + "\n</fonts>\n")

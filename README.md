@@ -1,7 +1,9 @@
 # Duo
 
-A digital Garmin watch face: big, tall time, a small date above it and a
-compact status glyph below, in the style of the iPhone battery indicator.
+A digital Garmin watch face. Hours and minutes are as large as the round
+screen allows and bleed off its edge; there is no colon. In the gap between
+them sits a compact status glyph in the style of the iPhone battery
+indicator, and a small rounded date runs along the top.
 
 - **Arc** (open at the bottom): steps towards the daily goal, labelled by a
   small footprints icon in a gap at the top.
@@ -11,12 +13,14 @@ compact status glyph below, in the style of the iPhone battery indicator.
 - **Stairs** in the middle: floors climbed, one block per 20 % of the goal.
   From twice the goal on, the factor (`2×`, `3×`) sits in black inside the
   lit stairs.
-- **Battery days** (`6d`) under the dots, in Hairline's battery-days type
+- **Battery days** (`6d`) under the glyph, in Hairline's battery-days type
   (Roboto Condensed, grey); red when the battery is low.
 
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
-(fenix 8 / 8 Pro / 9 / 9 Pro). On AMOLED, always-on switches to a thin grey
-layout without the date that moves a few pixels every minute.
+(fenix 8 / 8 Pro / 9 / 9 Pro). MIP draws the glyph larger and the digits a
+little smaller, so the outer digits stay readable. On AMOLED, always-on keeps
+the big split time in the thinnest weight and grey (about 4 % of pixels lit),
+drops the date and battery days, and moves a few pixels every minute.
 
 ## Screenshots
 
@@ -45,9 +49,10 @@ Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
 ## Type
 
 The numerals are Roboto Flex (OFL, `tools/fonts/`) at width 25 and maximum
-figure height: tall and narrow by design, not stretched. The date and the
-battery days use Garmin's Roboto Condensed system font, as on Hairline. Bitmap fonts and launcher icons per resolution
-are generated into `resources-round-<W>x<W>/`:
+figure height: tall and narrow by design, not stretched. The date is
+M PLUS Rounded 1c (OFL), the closest open match to Apple's SF Compact
+Rounded. The battery days use Garmin's Roboto Condensed system font, as on
+Hairline. Bitmap fonts and launcher icons per resolution are generated into `resources-round-<W>x<W>/`:
 
 ```bash
 python tools/make_assets.py   # needs Pillow
