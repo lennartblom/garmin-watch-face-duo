@@ -2,4 +2,6 @@
     <string id="AppName">Duo</string>
     <!-- $1$ weekday, $2$ day, $3$ month, all upper case: "WED, DEC 9" -->
     <string id="DateFmt">$1$, $3$ $2$</string>
+    <string id="StyleClean">Clean</string>
+    <string id="StyleGoals">Green goals</string>
 </strings>

@@ -1,4 +1,6 @@
 import Toybox.ActivityMonitor;
+import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -64,12 +66,16 @@ class FaceView extends WatchUi.WatchFace {
     (:debug) const DEMO = true;
     (:release) const DEMO = false;
     const DEMO_SCENE = 0;
+    const DEMO_GOALS = false;   // demo builds: force the green goals setting on
     //                       battery, days, steps, floors
     const DEMO_VALUES = [[68, 6, 0.74, 2.3], [14, 1, 0.38, 0.6], [91, 9, 1.0, 3.2]];
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
     private var _sleeping as Boolean = false;
+    // Style "Green goals" (watch face editor on the watch): steps arc and
+    // stairs turn green once their goal is reached.
+    private var _goalColors as Boolean = false;
     private var _width as Number = 280;
 
     private var _fTime as FontResource?;
@@ -97,6 +103,25 @@ class FaceView extends WatchUi.WatchFace {
             _greenHalf = 0x1E7A38;
             _side = 0x98989D;
         }
+        loadSettings(null);
+    }
+
+    // Reads the style of the given configuration, or of the active one.
+    function loadSettings(id as WatchFaceConfig.Id?) as Void {
+        var style = null;
+        if (Application has :WatchFaceConfig) {
+            var settings = WatchFaceConfig.getSettings(id);
+            if (settings != null) {
+                style = settings.styleId;
+            }
+        }
+        _goalColors = (style == 1) || (DEMO && DEMO_GOALS);
+    }
+
+    // The colour of a lit part: green once its goal is reached, if the
+    // setting asks for it.
+    private function litColor(reached as Boolean, normal as Number, green as Number) as Number {
+        return (_goalColors && reached) ? green : normal;
     }
 
     function onLayout(dc as Dc) as Void {
@@ -189,13 +214,13 @@ class FaceView extends WatchUi.WatchFace {
         dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_END));
         var span = (ARC_END - ARC_START) * stepProgress();
         if (span > 0.5) {
-            dc.setColor(0x6E6E73, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(litColor(stepProgress() >= 1.0, 0x6E6E73, 0x1E7A38), Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_START - span));
         }
         var low = battery() < LOW_LEVEL;
         drawBatteryDots(dc, cx, gy, r, 1.6 * k,
             low ? 0xA0302A : 0x6E6E73, low ? 0x5A1C18 : 0x48484A, 0x2C2C2E);
-        drawStairs(dc, cx, gy, r, 0x6E6E73, 0x2C2C2E, false);
+        drawStairs(dc, cx, gy, r, litColor(floorProgress() >= 1.0, 0x6E6E73, 0x1E7A38), 0x2C2C2E, false);
     }
 
     // ---- elements ----------------------------------------------------------
@@ -262,7 +287,7 @@ class FaceView extends WatchUi.WatchFace {
             var a0 = segs[i][0];
             var a1 = a0 + rest < segs[i][1] ? a0 + rest : segs[i][1];
             rest -= a1 - a0;
-            arc(dc, cx, cy, r, sw, a0, a1, _fg);
+            arc(dc, cx, cy, r, sw, a0, a1, litColor(stepProgress() >= 1.0, _fg, _green));
         }
         drawStepsIcon(dc, cx, cy - r, r * 0.054, _fg);
 
@@ -274,7 +299,7 @@ class FaceView extends WatchUi.WatchFace {
         var half = charging ? _greenHalf : (low ? _redHalf : _half);
         drawBatteryDots(dc, cx, cy, r, sw * 0.68, full, half, _track);
 
-        drawStairs(dc, cx, cy, r, _fg, _track, true);
+        drawStairs(dc, cx, cy, r, litColor(floorProgress() >= 1.0, _fg, _green), _track, true);
     }
 
     // Two footprints, centred on (cx, cy); s is the scale (1 unit = s px).

@@ -1,0 +1,9 @@
+<resources>
+    <!-- Styles for the fenix 8's own watch face editor (API 5.1+). -->
+    <watchface-config>
+        <styles>
+            <style id="0" label="@Strings.StyleClean" default="true"/>
+            <style id="1" label="@Strings.StyleGoals"/>
+        </styles>
+    </watchface-config>
+</resources>

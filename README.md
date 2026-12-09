@@ -21,6 +21,11 @@ floors, the upper half of the ring steps, the dots and battery days the
 battery. Watch faces only get press-and-hold, not a plain tap; the zones are
 as wide as the gap between hours and minutes.
 
+**Styles** in the watch's own watch face editor (fenix 8 and newer, API 5.1):
+*Clean* (default) and *Green goals*, which turns the steps arc and the stairs
+green once their goal is reached. The footprints and the floors factor stay
+as they are.
+
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED
 (fenix 8 / 8 Pro / 9 / 9 Pro). MIP draws the glyph larger and the digits a
 little smaller, so the outer digits stay readable. On AMOLED, always-on keeps
@@ -31,14 +36,16 @@ drops the date and battery days, and moves a few pixels every minute.
 
 Simulator captures of the demo scenes (`tools/demo_build.sh <device> <scene>`).
 
-| | Everyday | Low battery | Goals crushed | Always-on |
-|---|---|---|---|---|
-| **AMOLED** (fenix 8 43mm) | ![](docs/screenshots/amoled-everyday.jpg) | ![](docs/screenshots/amoled-low-battery.jpg) | ![](docs/screenshots/amoled-goals.jpg) | ![](docs/screenshots/amoled-always-on.jpg) |
-| **MIP** (fenix 8 Solar 47mm) | ![](docs/screenshots/mip-everyday.jpg) | ![](docs/screenshots/mip-low-battery.jpg) | ![](docs/screenshots/mip-goals.jpg) | – |
+| | Everyday | Low battery | Goals crushed | Green goals style | Always-on |
+|---|---|---|---|---|---|
+| **AMOLED** (fenix 8 43mm) | ![](docs/screenshots/amoled-everyday.jpg) | ![](docs/screenshots/amoled-low-battery.jpg) | ![](docs/screenshots/amoled-goals.jpg) | ![](docs/screenshots/amoled-green-goals.jpg) | ![](docs/screenshots/amoled-always-on.jpg) |
+| **MIP** (fenix 8 Solar 47mm) | ![](docs/screenshots/mip-everyday.jpg) | ![](docs/screenshots/mip-low-battery.jpg) | ![](docs/screenshots/mip-goals.jpg) | ![](docs/screenshots/mip-green-goals.jpg) | – |
 
 - Everyday: 68 % battery (6 days), 74 % of the step goal, floors goal 2.3×.
 - Low battery: 14 % (1 day), 38 % steps, 60 % of the floors goal.
 - Goals crushed: 91 % (9 days), step goal reached, floors goal 3.2×.
+- Green goals style: the same scene with the *Green goals* style
+  (`tools/demo_build.sh <device> 2 <out.prg> goals`).
 
 ## Build
 

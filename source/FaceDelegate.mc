@@ -1,3 +1,4 @@
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Complications;
 import Toybox.Lang;
 import Toybox.System;
@@ -13,6 +14,12 @@ class FaceDelegate extends WatchUi.WatchFaceDelegate {
     function initialize(view as FaceView) {
         WatchFaceDelegate.initialize();
         _view = view;
+    }
+
+    // The style was changed in the watch face editor.
+    function onWatchFaceConfigEdited(options as { :configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType or Null, :committed as Boolean }) as Void {
+        _view.loadSettings(options[:configId] as WatchFaceConfig.Id?);
+        WatchUi.requestUpdate();
     }
 
     function onPress(clickEvent as WatchUi.ClickEvent) as Boolean {

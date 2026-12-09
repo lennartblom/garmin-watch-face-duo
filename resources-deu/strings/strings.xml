@@ -2,4 +2,6 @@
     <string id="AppName">Duo</string>
     <!-- "MI, 9. DEZ" -->
     <string id="DateFmt">$1$, $2$. $3$</string>
+    <string id="StyleClean">Clean</string>
+    <string id="StyleGoals">Ziele grün</string>
 </strings>
