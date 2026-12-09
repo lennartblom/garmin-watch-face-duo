@@ -23,7 +23,8 @@ as wide as the gap between hours and minutes.
 
 **Styles** in the watch's own watch face editor (fenix 8 and newer, API 5.1):
 *Clean* (default) and *Green goals*, which turns the steps arc and the stairs
-green once their goal is reached. The footprints and the floors factor stay
+green once their goal is reached, in Garmin's own "done" green (#6EC64F
+on AMOLED, #00AA00 on MIP, as in the fenix system icons). The footprints and the floors factor stay
 as they are.
 
 Runs on MIP (fenix 8 Solar, fenix 9 Pro Solar, Enduro 3/4) and AMOLED

@@ -56,8 +56,11 @@ class FaceView extends WatchUi.WatchFace {
     private var _track as Number = 0x555555;
     private var _red as Number = 0xFF5555;
     private var _redHalf as Number = 0xAA0000;
-    private var _green as Number = 0x55FF55;
-    private var _greenHalf as Number = 0x00AA00;
+    // Garmin's own "done" green: #00AA00 on the MIP fenix, #6EC64F on AMOLED
+    // (the completion and positive icons in the device files).
+    private var _green as Number = 0x00AA00;
+    private var _greenHalf as Number = 0x005500;
+    private var _greenDim as Number = 0x005500;   // always-on
     private var _side as Number = 0xAAAAAA;
 
     // Debug builds (without -r) show fixed demo values for screenshots.
@@ -99,8 +102,9 @@ class FaceView extends WatchUi.WatchFace {
             _track = 0x3A3A3C;
             _red = 0xFF453A;
             _redHalf = 0x8A2A24;
-            _green = 0x30D158;
-            _greenHalf = 0x1E7A38;
+            _green = 0x6EC64F;
+            _greenHalf = 0x3A6A2A;
+            _greenDim = 0x3C6C2B;
             _side = 0x98989D;
         }
         loadSettings(null);
@@ -214,13 +218,13 @@ class FaceView extends WatchUi.WatchFace {
         dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_END));
         var span = (ARC_END - ARC_START) * stepProgress();
         if (span > 0.5) {
-            dc.setColor(litColor(stepProgress() >= 1.0, 0x6E6E73, 0x1E7A38), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(litColor(stepProgress() >= 1.0, 0x6E6E73, _greenDim), Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_START - span));
         }
         var low = battery() < LOW_LEVEL;
         drawBatteryDots(dc, cx, gy, r, 1.6 * k,
             low ? 0xA0302A : 0x6E6E73, low ? 0x5A1C18 : 0x48484A, 0x2C2C2E);
-        drawStairs(dc, cx, gy, r, litColor(floorProgress() >= 1.0, 0x6E6E73, 0x1E7A38), 0x2C2C2E, false);
+        drawStairs(dc, cx, gy, r, litColor(floorProgress() >= 1.0, 0x6E6E73, _greenDim), 0x2C2C2E, false);
     }
 
     // ---- elements ----------------------------------------------------------
@@ -415,40 +419,20 @@ class FaceView extends WatchUi.WatchFace {
         if (a1 - a0 < 0.3) {
             return;
         }
-        // One polygon: outer edge forwards, round cap, inner edge back,
-        // round cap. drawArc plus fillCircle caps left a visible bump where
-        // the two did not line up exactly.
-        var h = w / 2;
-        var n = Math.ceil((a1 - a0) / 4.0).toNumber();
-        n = n < 2 ? 2 : (n > 24 ? 24 : n);
-        var pts = [];
-        for (var i = 0; i <= n; i++) {
-            pts.add(polar(cx, cy, r + h, a0 + (a1 - a0) * i / n));
-        }
-        capPoints(pts, cx, cy, r, h, a1, 1);
-        for (var i = n; i >= 0; i--) {
-            pts.add(polar(cx, cy, r - h, a0 + (a1 - a0) * i / n));
-        }
-        capPoints(pts, cx, cy, r, h, a0, -1);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(pts);
-    }
-
-    // Half-circle cap at clock angle a on the centre line r, from the outer
-    // edge round to the inner one (dir 1: bulging forwards, -1: backwards).
-    // Only the points in between; the edges supply the ends.
-    private function capPoints(pts as Array, cx as Float, cy as Float, r as Float, h as Float,
-                               a as Float, dir as Number) as Void {
-        var c = polar(cx, cy, r, a);
-        var t = Math.toRadians(a - 90);
-        var ux = Math.cos(t);
-        var uy = Math.sin(t);
-        for (var j = 1; j < 6; j++) {
-            var phi = Math.PI * (dir > 0 ? j : 6 - j) / 6;
-            var f = Math.sin(phi) * dir;
-            var g = Math.cos(phi);
-            // g along the outward normal, f along the forward tangent (-uy, ux).
-            pts.add([c[0] + h * (g * ux - f * uy), c[1] + h * (g * uy + f * ux)]);
+        var pen = Math.round(w).toNumber();
+        pen = pen < 1 ? 1 : pen;
+        dc.setPenWidth(pen);
+        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, norm(90 - a0), norm(90 - a1));
+        // drawArc ends flat; round caps on top. Their radius is half a pixel
+        // under half the pen: anti-aliasing makes a disc look that much
+        // larger, and a full-size disc bulged out of the stroke as a dot.
+        var cr = pen / 2.0 - 0.5;
+        if (cr > 0) {
+            var p0 = polar(cx, cy, r, a0);
+            var p1 = polar(cx, cy, r, a1);
+            dc.fillCircle(p0[0], p0[1], cr);
+            dc.fillCircle(p1[0], p1[1], cr);
         }
     }
 
