@@ -57,6 +57,10 @@ class FaceView extends WatchUi.WatchFace {
     private var _fTimeAod as FontResource?;
     private var _fDate as FontResource?;
     private var _fNum as FontResource?;
+    // Side labels: Garmin's Roboto Condensed, same size, grey and tracking
+    // as the battery days on Hairline.
+    private var _fSide as FontType?;
+    private var _side as Number = 0xAAAAAA;
     private var _dateFmt as String = "$1$, $3$ $2$";
 
     function initialize() {
@@ -70,6 +74,7 @@ class FaceView extends WatchUi.WatchFace {
             _track = 0x3A3A3C;
             _red = 0xFF453A;
             _green = 0x30D158;
+            _side = 0x98989D;
         }
     }
 
@@ -79,6 +84,15 @@ class FaceView extends WatchUi.WatchFace {
         _fDate = WatchUi.loadResource(Rez.Fonts.Date) as FontResource;
         _fNum = WatchUi.loadResource(Rez.Fonts.Num) as FontResource;
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
+
+        _fSide = _fNum;
+        if (Graphics has :getVectorFont) {
+            var hk = dc.getWidth() / 2.0 / 130.0;
+            var f = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (12 * hk).toNumber() });
+            if (f != null) {
+                _fSide = f;
+            }
+        }
     }
 
     function onEnterSleep() as Void {
@@ -107,6 +121,7 @@ class FaceView extends WatchUi.WatchFace {
         drawDate(dc, cx, DATE_BASE * k, _date);
         drawTime(dc, cx, TIME_BASE * k, _fTime, _fg);
         drawGlyph(dc, cx, GLYPH_Y * k, _glyphR * k);
+        drawSideLabels(dc, cx, GLYPH_Y * k, _glyphR * k, k);
     }
 
     // ---- AMOLED always-on ------------------------------------------------
@@ -167,6 +182,16 @@ class FaceView extends WatchUi.WatchFace {
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         drawBaseline(dc, cx, baseline, font, hh + ":" + t.min.format("%02d"));
+    }
+
+    // Battery days left of the glyph, step goal percentage right of it.
+    private function drawSideLabels(dc as Dc, cx as Float, cy as Float, r as Float, k as Float) as Void {
+        var gap = r + 12 * k;
+        var days = batteryDays();
+        if (days != null) {
+            drawSpaced(dc, cx - gap, cy, days.toString() + "d", 1, false);
+        }
+        drawSpaced(dc, cx + gap, cy, stepPercent().toString() + "%", 1, true);
     }
 
     // r is the arc's centre line.
@@ -252,6 +277,30 @@ class FaceView extends WatchUi.WatchFace {
         return (c == 0 && b > 0) ? 1 : c;
     }
 
+    private function batteryDays() as Number? {
+        if (DEMO) {
+            return 5;
+        }
+        var stats = System.getSystemStats();
+        if (!(stats has :batteryInDays) || stats.batteryInDays == null) {
+            return null;
+        }
+        return stats.batteryInDays.toNumber();
+    }
+
+    // Percent of the daily step goal, not capped (can exceed 100).
+    private function stepPercent() as Number {
+        if (DEMO) {
+            return 74;
+        }
+        var info = ActivityMonitor.getInfo();
+        var goal = info.stepGoal;
+        if (info.steps == null || goal == null || goal <= 0) {
+            return 0;
+        }
+        return (info.steps * 100 / goal).toNumber();
+    }
+
     // 0..1
     private function stepProgress() as Float {
         if (DEMO) {
@@ -315,6 +364,29 @@ class FaceView extends WatchUi.WatchFace {
     private function stripDot(s as String) as String {
         var n = s.length();
         return (n > 0 && s.substring(n - 1, n).equals(".")) ? s.substring(0, n - 1) as String : s;
+    }
+
+    // Text with extra tracking, vertically centred on y. leftAligned starts
+    // at x; otherwise the text ends at x.
+    private function drawSpaced(dc as Dc, x as Float, y as Float, text as String,
+                                track as Number, leftAligned as Boolean) as Void {
+        var font = _fSide;
+        if (font == null) {
+            return;
+        }
+        var chars = text.toCharArray();
+        var total = 0;
+        for (var i = 0; i < chars.size(); i++) {
+            total += dc.getTextWidthInPixels(chars[i].toString(), font);
+        }
+        total += track * (chars.size() - 1);
+        var left = leftAligned ? x : x - total;
+        dc.setColor(_side, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < chars.size(); i++) {
+            var c = chars[i].toString();
+            dc.drawText(left, y, font, c, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            left += dc.getTextWidthInPixels(c, font) + track;
+        }
     }
 
     // drawText with the baseline at y.

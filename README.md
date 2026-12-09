@@ -7,6 +7,9 @@ compact status glyph below, in the style of the iPhone battery indicator.
 - **Four dots** in the bottom gap, on the same circle: battery, one dot per
   25 %. Red below 20 %, green while charging.
 - **Stairs** in the middle: floors climbed, one block per 20 % of the goal.
+- **Side labels** (Hairline's battery-days type, Roboto Condensed in grey):
+  battery days left of the glyph, percent of the step goal right of it
+  (not capped, so it can read 112%).
 - **Top gap**: opens for one number, the battery percentage (red) when low,
   otherwise the floors factor (`2×`, `3×`) once the goal is reached twice.
 
@@ -23,7 +26,7 @@ layout without the date that moves a few pixels every minute.
 
 Signs with `../garmin-watchface/developer_key.der` unless `KEY` is set.
 Debug builds (without `-r`) show fixed demo values (74 % steps, 2.3× floors,
-68 % battery) for screenshots.
+68 % battery, 5 battery days) for screenshots.
 
 ## Type
 
