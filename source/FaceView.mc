@@ -423,37 +423,30 @@ class FaceView extends WatchUi.WatchFace {
             return;
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        if (!_oled) {
-            stampArc(dc, cx, cy, r, MIP_DISC, a0, a1);
-            return;
-        }
-        var pen = Math.round(w).toNumber();
-        pen = pen < 1 ? 1 : pen;
-        dc.setPenWidth(pen);
-        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, norm(90 - a0), norm(90 - a1));
-        // drawArc ends flat; round caps on top. Their radius is half a pixel
-        // under half the pen: anti-aliasing makes a disc look that much
-        // larger, and a full-size disc bulged out of the stroke as a dot.
-        var cr = pen / 2.0 - 0.5;
-        if (cr > 0) {
-            var p0 = polar(cx, cy, r, a0);
-            var p1 = polar(cx, cy, r, a1);
-            dc.fillCircle(p0[0], p0[1], cr);
-            dc.fillCircle(p1[0], p1[1], cr);
+        if (_oled) {
+            stampArc(dc, cx, cy, r, w / 2, a0, a1, 2, false);
+        } else {
+            stampArc(dc, cx, cy, r, MIP_DISC, a0, a1, 1, true);
         }
     }
 
-    // MIP has no anti-aliasing: drawArc plus round caps never line up there
-    // (hooks and lumps at the ends). Instead the arc is a run of identical
-    // discs on whole pixels, one per pixel of path, so body and ends are one
-    // shape: even width and naturally round caps.
+    // The arc is a run of identical discs along its path, so body and ends
+    // are one shape: even width and round caps with no seam. (drawArc plus
+    // separate round caps never matched: a bump or a knob at the ends,
+    // depending on how the display anti-aliases.) MIP has no anti-aliasing,
+    // so its discs sit on whole pixels; AMOLED places them at sub-pixel
+    // positions, perPx per pixel of path.
     private function stampArc(dc as Dc, cx as Float, cy as Float, r as Float, rad as Float,
-                              a0 as Float, a1 as Float) as Void {
-        var n = Math.ceil(Math.toRadians(a1 - a0) * r).toNumber();
+                              a0 as Float, a1 as Float, perPx as Number, snap as Boolean) as Void {
+        var n = Math.ceil(Math.toRadians(a1 - a0) * r * perPx).toNumber();
         n = n < 1 ? 1 : n;
         for (var i = 0; i <= n; i++) {
             var p = polar(cx, cy, r, a0 + (a1 - a0) * i / n);
-            dc.fillCircle(Math.round(p[0]), Math.round(p[1]), rad);
+            if (snap) {
+                dc.fillCircle(Math.round(p[0]), Math.round(p[1]), rad);
+            } else {
+                dc.fillCircle(p[0], p[1], rad);
+            }
         }
     }
 
