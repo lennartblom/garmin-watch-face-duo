@@ -93,6 +93,9 @@ class FaceView extends WatchUi.WatchFace {
     private var _digitMetrics as Dictionary?;
     // Only the bitmaps of the digits on screen stay loaded.
     private var _digitCache as Dictionary = {};
+    // The date, also one bitmap per character (source/DateGlyphs.mc).
+    private var _dateMetrics as Dictionary?;
+    private var _dateCache as Dictionary = {};
     private var _fDate as FontResource?;
     // Floors factor: a hand-drawn pixel font on MIP, Garmin's smoothed
     // Roboto Condensed Bold on AMOLED (the bitmap font as fallback).
@@ -145,6 +148,7 @@ class FaceView extends WatchUi.WatchFace {
     function onLayout(dc as Dc) as Void {
         _width = dc.getWidth();
         _digitMetrics = WatchUi.loadResource(Rez.JsonData.DigitTops) as Dictionary;
+        _dateMetrics = WatchUi.loadResource(Rez.JsonData.DateGlyphs) as Dictionary;
         _fDate = WatchUi.loadResource(Rez.Fonts.Date) as FontResource;
         _fNum = WatchUi.loadResource(Rez.Fonts.Num) as FontResource;
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
@@ -254,7 +258,47 @@ class FaceView extends WatchUi.WatchFace {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dow = stripDot(info.day_of_week as String).toUpper();
         var mon = stripDot(info.month as String).toUpper();
-        drawSpaced(dc, _fDate, cx, y, Lang.format(_dateFmt, [dow, info.day, mon]), 0, color);
+        var text = Lang.format(_dateFmt, [dow, info.day, mon]);
+        var m = _dateMetrics;
+        if (m == null || !drawGlyphText(dc, cx, y, text, m)) {
+            drawSpaced(dc, _fDate, cx, y, text, 0, color);
+        }
+    }
+
+    // Centred on (cx, y) like TEXT_JUSTIFY_VCENTER. False if a character
+    // has no bitmap (a month name outside A-Z, ÄÖÜ), so the caller can fall
+    // back to the font.
+    private function drawGlyphText(dc as Dc, cx as Float, y as Float, text as String,
+                                   m as Dictionary) as Boolean {
+        var adv = m["adv"] as Dictionary;
+        var chars = text.toCharArray();
+        var total = 0.0;
+        for (var i = 0; i < chars.size(); i++) {
+            var a = adv[chars[i].toNumber().toString()];
+            if (a == null) {
+                return false;
+            }
+            total += (a as Numeric).toFloat();
+        }
+        var x = cx - total / 2;
+        var top = Math.round(y + (m["mid"] as Numeric) + (m["top"] as Number)).toNumber();
+        var pad = m["pad"] as Number;
+        var needed = {};
+        for (var i = 0; i < chars.size(); i++) {
+            var code = chars[i].toNumber();
+            var id = dateGlyph(code);
+            if (id != null) {
+                var bmp = _dateCache[code];
+                if (bmp == null) {
+                    bmp = WatchUi.loadResource(id);
+                }
+                needed[code] = bmp;
+                dc.drawBitmap(Math.round(x).toNumber() - pad, top, bmp as BitmapResource);
+            }
+            x += (adv[code.toString()] as Numeric).toFloat();
+        }
+        _dateCache = needed;
+        return true;
     }
 
     // Half the gap between hours and minutes: the glyph's outer edge (arc

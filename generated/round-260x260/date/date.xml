@@ -1,0 +1,46 @@
+<resources>
+    <drawables>
+        <bitmap id="D65" filename="d65.png" dithering="none" />
+        <bitmap id="D66" filename="d66.png" dithering="none" />
+        <bitmap id="D67" filename="d67.png" dithering="none" />
+        <bitmap id="D68" filename="d68.png" dithering="none" />
+        <bitmap id="D69" filename="d69.png" dithering="none" />
+        <bitmap id="D70" filename="d70.png" dithering="none" />
+        <bitmap id="D71" filename="d71.png" dithering="none" />
+        <bitmap id="D72" filename="d72.png" dithering="none" />
+        <bitmap id="D73" filename="d73.png" dithering="none" />
+        <bitmap id="D74" filename="d74.png" dithering="none" />
+        <bitmap id="D75" filename="d75.png" dithering="none" />
+        <bitmap id="D76" filename="d76.png" dithering="none" />
+        <bitmap id="D77" filename="d77.png" dithering="none" />
+        <bitmap id="D78" filename="d78.png" dithering="none" />
+        <bitmap id="D79" filename="d79.png" dithering="none" />
+        <bitmap id="D80" filename="d80.png" dithering="none" />
+        <bitmap id="D81" filename="d81.png" dithering="none" />
+        <bitmap id="D82" filename="d82.png" dithering="none" />
+        <bitmap id="D83" filename="d83.png" dithering="none" />
+        <bitmap id="D84" filename="d84.png" dithering="none" />
+        <bitmap id="D85" filename="d85.png" dithering="none" />
+        <bitmap id="D86" filename="d86.png" dithering="none" />
+        <bitmap id="D87" filename="d87.png" dithering="none" />
+        <bitmap id="D88" filename="d88.png" dithering="none" />
+        <bitmap id="D89" filename="d89.png" dithering="none" />
+        <bitmap id="D90" filename="d90.png" dithering="none" />
+        <bitmap id="D196" filename="d196.png" dithering="none" />
+        <bitmap id="D214" filename="d214.png" dithering="none" />
+        <bitmap id="D220" filename="d220.png" dithering="none" />
+        <bitmap id="D48" filename="d48.png" dithering="none" />
+        <bitmap id="D49" filename="d49.png" dithering="none" />
+        <bitmap id="D50" filename="d50.png" dithering="none" />
+        <bitmap id="D51" filename="d51.png" dithering="none" />
+        <bitmap id="D52" filename="d52.png" dithering="none" />
+        <bitmap id="D53" filename="d53.png" dithering="none" />
+        <bitmap id="D54" filename="d54.png" dithering="none" />
+        <bitmap id="D55" filename="d55.png" dithering="none" />
+        <bitmap id="D56" filename="d56.png" dithering="none" />
+        <bitmap id="D57" filename="d57.png" dithering="none" />
+        <bitmap id="D44" filename="d44.png" dithering="none" />
+        <bitmap id="D46" filename="d46.png" dithering="none" />
+    </drawables>
+    <jsonData id="DateGlyphs" filename="date.json" />
+</resources>

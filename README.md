@@ -83,7 +83,8 @@ Garmin's Roboto Condensed system font, as on Hairline. The big
 numerals are one bitmap per digit, not a font: Connect IQ imports custom
 fonts as 1-bit, which left them with stepped edges. The bitmaps keep a
 smooth edge, blended onto the black background in advance (every grey on
-AMOLED, the two greys of the MIP palette there). The floors factor (`2×`)
+AMOLED, the two greys of the MIP palette there). The date is drawn the same way, one bitmap per letter, a
+little heavier than the font it replaces. The floors factor (`2×`)
 is Garmin's Roboto Condensed Bold on AMOLED and a hand-drawn 5 × 7 pixel
 font on MIP, where any outline font that small turns blotchy. Digits,
 bitmap fonts and launcher icons per resolution are generated into
