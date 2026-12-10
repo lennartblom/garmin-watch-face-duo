@@ -374,8 +374,22 @@ class FaceView extends WatchUi.WatchFace {
         drawStairs(dc, cx, cy, r, litColor(floorProgress() >= 1.0, _fg, _green), _track, true);
     }
 
+    // MIP footprint, one row per string: a 5 x 7 sole that narrows to the
+    // heel, a 1 px gap, a 3 x 2 heel. Pixel by pixel, since ellipses only
+    // 2-3 px across come out as lumps on MIP.
+    const FOOT_MIP = [".XXX.", "XXXXX", "XXXXX", "XXXXX", "XXXXX", ".XXX.", ".XXX.", ".....", ".XXX.", ".XXX."];
+
     // Two footprints, centred on (cx, cy); s is the scale (1 unit = s px).
     private function drawStepsIcon(dc as Dc, cx as Float, cy as Float, s as Float, color as Number) as Void {
+        if (!_oled) {
+            // Left foot 3 px lower, right foot 6 px further right: 11 x 13.
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            var x0 = Math.round(cx - 5.5).toNumber();
+            var y0 = Math.round(cy - 7.5).toNumber();
+            drawPixels(dc, x0, y0 + 3, FOOT_MIP);
+            drawPixels(dc, x0 + 6, y0, FOOT_MIP);
+            return;
+        }
         var x = cx - 4.9 * s;
         var y = cy + 0.2 * s;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -383,6 +397,23 @@ class FaceView extends WatchUi.WatchFace {
         dc.fillEllipse(x + 2.6 * s, y + 3.6 * s, 1.3 * s, 1.1 * s);
         dc.fillEllipse(x + 7.2 * s, y - 3.2 * s, 1.9 * s, 3.1 * s);
         dc.fillEllipse(x + 7.2 * s, y + 1.6 * s, 1.3 * s, 1.1 * s);
+    }
+
+    // Fills the "X" cells of a pixel pattern, one run per row segment.
+    private function drawPixels(dc as Dc, x0 as Number, y0 as Number, rows as Array<String>) as Void {
+        for (var y = 0; y < rows.size(); y++) {
+            var chars = rows[y].toCharArray();
+            var start = -1;
+            for (var x = 0; x <= chars.size(); x++) {
+                var on = x < chars.size() && chars[x] == 'X';
+                if (on && start < 0) {
+                    start = x;
+                } else if (!on && start >= 0) {
+                    dc.fillRectangle(x0 + start, y0 + y, x - start, 1);
+                    start = -1;
+                }
+            }
+        }
     }
 
     // Four dots, eight steps: a dot is grey for its first half, white when
