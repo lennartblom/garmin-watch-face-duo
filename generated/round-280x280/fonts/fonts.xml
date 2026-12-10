@@ -1,5 +1,5 @@
 <fonts>
-    <font id="Time" filename="time.fnt" antialias="true" />
+    <font id="Time" filename="time.fnt" antialias="false" />
     <font id="Timeaod" filename="timeaod.fnt" antialias="true" />
     <font id="Date" filename="date.fnt" antialias="true" />
     <font id="Num" filename="num.fnt" antialias="true" />

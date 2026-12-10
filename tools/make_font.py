@@ -4,7 +4,9 @@ Usage: python make_font.py <font.ttf> <px size> <chars> <out basename> [variatio
 The optional variation is either a named instance of a variable font
 (e.g. Regular) or axis values like "wdth=25,wght=420,YTFI=788,opsz=144",
 or "-" for none. An optional sixth argument adds tracking (px between letters);
-a seventh, "mono", renders crisp 1-bit glyphs without smoothing (for MIP).
+a seventh, "mono", renders crisp 1-bit glyphs for MIP: smooth glyphs cut at
+half coverage, so edges follow the true outline as an even pixel staircase
+(MIP can't show the grey edge pixels and rounds them unevenly).
 Glyphs are white on transparent; Connect IQ tints them with the draw colour.
 """
 import sys
@@ -54,10 +56,11 @@ height = y + row_h + pad
 
 img = Image.new("RGBA", (width, height), (255, 255, 255, 0))
 draw = ImageDraw.Draw(img)
-if mono:
-    draw.fontmode = "1"
 for ch, gx, gy, w, h, l, t in places:
     draw.text((gx - l, gy - t), ch, font=font, fill=(255, 255, 255, 255), anchor="la")
+if mono:
+    alpha = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+    img.putalpha(alpha)
 img.save(out.with_suffix(".png"))
 
 lines = [

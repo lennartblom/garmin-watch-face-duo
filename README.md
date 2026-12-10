@@ -6,7 +6,9 @@ them sits a compact status glyph in the style of the iPhone battery
 indicator, and a small rounded date runs along the top.
 
 - **Arc** (open at the bottom): steps towards the daily goal, labelled by a
-  small footprints icon in a gap at the top.
+  small footprints icon in a gap at the top. Past the goal the full arc
+  stays and a second lap starts over on top of it in a quieter colour
+  (grey, or off-white on the green of the *Green goals* style).
 - **Four dots** in the bottom gap, on the same circle: battery in eight
   steps (each dot off, grey or white, 12.5 % per step). Red below 20 %,
   green while charging.
@@ -44,7 +46,7 @@ Simulator captures of the demo scenes (`tools/demo_build.sh <device> <scene>`).
 
 - Everyday: 68 % battery (6 days), 74 % of the step goal, floors goal 2.3×.
 - Low battery: 14 % (1 day), 38 % steps, 60 % of the floors goal.
-- Goals crushed: 91 % (9 days), step goal reached, floors goal 3.2×.
+- Goals crushed: 91 % (9 days), step goal 1.36× (second lap), floors goal 3.2×.
 - Green goals style: the same scene with the *Green goals* style
   (`tools/demo_build.sh <device> 2 <out.prg> goals`).
 
@@ -77,7 +79,9 @@ figure height: tall and narrow by design, not stretched. The date is
 Inter (OFL), the closest open match to Apple's SF Pro, with its open 6 and
 9 as defaults (`tools/open_digits.py`, needs fonttools) and a touch lighter
 on MIP, so 9 never reads as 8 on the coarse pixels. The battery days use
-Garmin's Roboto Condensed system font, as on Hairline. Bitmap fonts and
+Garmin's Roboto Condensed system font, as on Hairline. On MIP the big
+numerals are crisp 1-bit glyphs: MIP can't show smoothed grey edges and
+rounds them unevenly, so the outline is cut at half coverage instead. Bitmap fonts and
 launcher icons per resolution are generated into `generated/round-<W>x<W>/`:
 
 ```bash

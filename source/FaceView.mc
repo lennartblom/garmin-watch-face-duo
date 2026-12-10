@@ -64,6 +64,9 @@ class FaceView extends WatchUi.WatchFace {
     private var _green as Number = 0x00AA00;
     private var _greenHalf as Number = 0x005500;
     private var _greenDim as Number = 0x005500;   // always-on
+    // Second and further laps of the steps arc past the goal.
+    private var _lap as Number = 0xAAAAAA;
+    private var _lapOnGreen as Number = 0xFFFFFF;
     private var _side as Number = 0xAAAAAA;
 
     // Debug builds (without -r) show fixed demo values for screenshots.
@@ -74,7 +77,7 @@ class FaceView extends WatchUi.WatchFace {
     const DEMO_SCENE = 0;
     const DEMO_GOALS = false;   // demo builds: force the green goals setting on
     //                       battery, days, steps, floors
-    const DEMO_VALUES = [[68, 6, 0.74, 2.3], [14, 1, 0.38, 0.6], [91, 9, 1.0, 3.2]];
+    const DEMO_VALUES = [[68, 6, 0.74, 2.3], [14, 1, 0.38, 0.6], [91, 9, 1.36, 3.2]];
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
@@ -108,6 +111,8 @@ class FaceView extends WatchUi.WatchFace {
             _green = 0x6EC64F;
             _greenHalf = 0x3A6A2A;
             _greenDim = 0x3C6C2B;
+            _lap = 0x8E8E93;
+            _lapOnGreen = 0xE5E5EA;
             _side = 0x98989D;
         }
         loadSettings(null);
@@ -219,7 +224,8 @@ class FaceView extends WatchUi.WatchFace {
 
         dc.setColor(0x2C2C2E, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_END));
-        var span = (ARC_END - ARC_START) * stepProgress();
+        var sp = stepProgress();
+        var span = (ARC_END - ARC_START) * (sp > 1 ? 1.0 : sp);
         if (span > 0.5) {
             dc.setColor(litColor(stepProgress() >= 1.0, 0x6E6E73, _greenDim), Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, gy, r, Graphics.ARC_CLOCKWISE, norm(90 - ARC_START), norm(90 - ARC_START - span));
@@ -279,6 +285,18 @@ class FaceView extends WatchUi.WatchFace {
     }
 
     // r is the arc's centre line.
+    // The first `amount` degrees of the steps arc, across the icon gap.
+    private function drawLap(dc as Dc, cx as Float, cy as Float, r as Float, sw as Float,
+                             segs as Array, amount as Float, color as Number) as Void {
+        for (var i = 0; i < segs.size() && amount > 0.3; i++) {
+            var a0 = segs[i][0] as Float;
+            var end = segs[i][1] as Float;
+            var a1 = a0 + amount < end ? a0 + amount : end;
+            amount -= a1 - a0;
+            arc(dc, cx, cy, r, sw, a0, a1, color);
+        }
+    }
+
     private function drawGlyph(dc as Dc, cx as Float, cy as Float, r as Float) as Void {
         var sw = r * 0.14;
 
@@ -289,12 +307,15 @@ class FaceView extends WatchUi.WatchFace {
             total += segs[i][1] - segs[i][0];
             arc(dc, cx, cy, r, sw, segs[i][0], segs[i][1], _track);
         }
-        var rest = total * stepProgress();
-        for (var i = 0; i < segs.size() && rest > 0.3; i++) {
-            var a0 = segs[i][0];
-            var a1 = a0 + rest < segs[i][1] ? a0 + rest : segs[i][1];
-            rest -= a1 - a0;
-            arc(dc, cx, cy, r, sw, a0, a1, litColor(stepProgress() >= 1.0, _fg, _green));
+        // Past the goal the full ring stays, and a second lap starts over
+        // on top of it in a quieter colour (grey on white, off-white on
+        // green), and so on for every further multiple.
+        var p = stepProgress();
+        if (p < 1) {
+            drawLap(dc, cx, cy, r, sw, segs, total * p, _fg);
+        } else {
+            drawLap(dc, cx, cy, r, sw, segs, total, litColor(true, _fg, _green));
+            drawLap(dc, cx, cy, r, sw, segs, total * (p - Math.floor(p)), litColor(true, _lap, _lapOnGreen));
         }
         drawStepsIcon(dc, cx, cy - r, r * 0.054, _fg);
 
@@ -388,6 +409,8 @@ class FaceView extends WatchUi.WatchFace {
     }
 
     // 0..1
+    // Multiple of the step goal, unclamped (1.4 = goal reached, 40 % into
+    // a second lap).
     private function stepProgress() as Float {
         if (DEMO) {
             return DEMO_VALUES[DEMO_SCENE][2];
@@ -397,8 +420,7 @@ class FaceView extends WatchUi.WatchFace {
         if (info.steps == null || goal == null || goal <= 0) {
             return 0.0;
         }
-        var p = info.steps.toFloat() / goal;
-        return p > 1 ? 1.0 : p;
+        return info.steps.toFloat() / goal;
     }
 
     // Multiple of the floors goal, unclamped (2.4 = goal reached 2.4 times).

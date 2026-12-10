@@ -48,6 +48,9 @@ TIME_MIP = 272 / 280
 # the counters of 6, 8 and 9 stay open on the coarse pixels.
 DATE_MIP_AXES = "opsz=14,wght=400"
 DATE_MIP = 12.9 / 280
+# MIP can't show grey edge pixels, so the big digits there are crisp 1-bit
+# glyphs with an even staircase instead of smoothed ones it rounds unevenly.
+MONO_MIP = ("time",)
 
 
 def make_icon(size: int, out: Path) -> None:
@@ -88,9 +91,11 @@ def main() -> None:
             if fid == "date" and w in MIP:
                 axes, frac = DATE_MIP_AXES, DATE_MIP
             px = round(w * frac)
+            mono = w in MIP and fid in MONO_MIP
             subprocess.run([sys.executable, str(maker), str(ttf), str(px), chars, str(fonts / fid),
-                            axes, f"{w * track:.2f}"], check=True)
-            entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="true" />')
+                            axes, f"{w * track:.2f}"] + (["mono"] if mono else []), check=True)
+            aa = "false" if mono else "true"
+            entries.append(f'    <font id="{fid.capitalize()}" filename="{fid}.fnt" antialias="{aa}" />')
         (fonts / "fonts.xml").write_text("<fonts>\n" + "\n".join(entries) + "\n</fonts>\n")
         make_icon(icon, draw / "launcher_icon.png")
         (draw / "drawables.xml").write_text(
