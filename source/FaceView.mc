@@ -259,9 +259,10 @@ class FaceView extends WatchUi.WatchFace {
             drawSlot(dc, cx, MINI_UP_Y * k, r * MINI_R, k, _slotUp, true);
             drawSlot(dc, cx, MINI_DOWN_Y * k, r * MINI_R, k, _slotDown, false);
         }
-        // Bluetooth, small at the bottom: white with the phone connected,
-        // a barely visible grey while it is away, nothing when Bluetooth is off.
-        var bt = btState();
+        // Bluetooth, small at the bottom (not in the Clean styles): white with
+        // the phone connected, a barely visible grey while it is away, nothing
+        // when Bluetooth is off.
+        var bt = _goalColors ? btState() : System.CONNECTION_STATE_NOT_INITIALIZED;
         if (bt != System.CONNECTION_STATE_NOT_INITIALIZED) {
             drawIcon(dc, cx, BT_Y * k,
                      bt == System.CONNECTION_STATE_CONNECTED ? Rez.Drawables.IconBt : Rez.Drawables.IconBtdim);
