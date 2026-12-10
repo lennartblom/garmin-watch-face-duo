@@ -6,15 +6,15 @@ them sits a compact status glyph in the style of the iPhone battery
 indicator, and a small rounded date runs along the top.
 
 - **Arc** (open at the bottom): steps towards the daily goal, labelled by a
-  small footprints icon in a gap at the top. Past the goal the full arc
-  stays and a second lap starts over on top of it in a quieter colour
-  (grey, or off-white on the green of the *Green goals* style).
+  small footprints icon in a gap at the top.
 - **Four dots** in the bottom gap, on the same circle: battery in eight
   steps (each dot off, grey or white, 12.5 % per step). Red below 20 %,
   green while charging.
 - **Stairs** in the middle: floors climbed, one block per 20 % of the goal.
-  From twice the goal on, the factor (`2×`, `3×`) sits in black inside the
-  lit stairs.
+  Past the goal all blocks stay lit and the next lap starts over from the
+  left in a quieter colour (grey, or off-white on the green of the *Green
+  goals* style). From twice the goal on, the factor (`2×`, `3×`) sits in
+  black inside the lit stairs.
 - **Battery days** (`6d`) under the glyph, in Hairline's battery-days type
   (Roboto Condensed, grey); red when the battery is low.
 
@@ -46,7 +46,7 @@ Simulator captures of the demo scenes (`tools/demo_build.sh <device> <scene>`).
 
 - Everyday: 68 % battery (6 days), 74 % of the step goal, floors goal 2.3×.
 - Low battery: 14 % (1 day), 38 % steps, 60 % of the floors goal.
-- Goals crushed: 91 % (9 days), step goal 1.36× (second lap), floors goal 3.2×.
+- Goals crushed: 91 % (9 days), step goal reached, floors goal 3.2×.
 - Green goals style: the same scene with the *Green goals* style
   (`tools/demo_build.sh <device> 2 <out.prg> goals`).
 
