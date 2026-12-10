@@ -96,6 +96,7 @@ PIXEL_GLYPHS = {
     "8": ".XX.|X..X|X..X|.XX.|X..X|X..X|.XX.",
     "9": ".XX.|X..X|X..X|.XXX|...X|...X|.XX.",
     "\u00d7": "....|....|X..X|.XX.|.XX.|X..X|....",
+    "h": "X...|X...|XXX.|X..X|X..X|X..X|X..X",
 }
 
 

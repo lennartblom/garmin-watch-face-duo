@@ -77,7 +77,17 @@ class FaceView extends WatchUi.WatchFace {
     const DEMO_SCENE = 0;
     const DEMO_GOALS = false;   // demo builds: force the green goals setting on
     //                       battery, days, steps, floors
-    const DEMO_VALUES = [[68, 6, 0.74, 2.3], [14, 1, 0.38, 0.6], [91, 9, 1.0, 3.2]];
+    // [battery %, battery days, steps, floors, intensity minutes x goal, recovery hours]
+    const DEMO_VALUES = [[68, 6, 0.74, 2.3, 0.57, 18], [14, 1, 0.38, 0.6, 0.13, 52],
+                         [91, 9, 1.0, 3.2, 1.4, 0]];
+    const INTENSITY_GOAL_DEMO = 150;
+
+    // Small rings in the column between hours and minutes (280 px sketch):
+    // intensity minutes above the glyph, recovery time below it.
+    const MINI_UP_Y = 78.0;
+    const MINI_DOWN_Y = 218.0;
+    const MINI_R = 0.54;        // fraction of the glyph radius
+    const RECOVERY_MAX = 96.0;  // hours: Garmin's longest recovery time
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
@@ -198,6 +208,31 @@ class FaceView extends WatchUi.WatchFace {
         drawTime(dc, cx, (_oled ? TIME_BASE : TIME_BASE_MIP) * k, halfGap(r, k), "T");
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
+
+        // Intensity minutes this week, the ring towards the weekly goal.
+        var im = intensityProgress();
+        drawMiniRing(dc, cx, MINI_UP_Y * k, r * MINI_R, im,
+                     litColor(im >= 1.0, _fg, _green), intensityMinutes().toString());
+        // Recovery time: the ring empties as you recover.
+        var rec = recoveryHours();
+        drawMiniRing(dc, cx, MINI_DOWN_Y * k, r * MINI_R, rec / RECOVERY_MAX, _fg,
+                     rec.toString() + "h");
+    }
+
+    // A small ring: track, progress clockwise from 12 o'clock, value inside.
+    private function drawMiniRing(dc as Dc, cx as Float, cy as Float, rr as Float, frac as Float,
+                                  color as Number, txt as String) as Void {
+        var sw = rr * 0.24;
+        arc(dc, cx, cy, rr, sw, 0.0, 360.0, _track);
+        var f = frac > 1 ? 1.0 : (frac < 0 ? 0.0 : frac);
+        if (f > 0) {
+            arc(dc, cx, cy, rr, sw, 0.0, 360.0 * f, color);
+        }
+        if (_fNum != null) {
+            dc.setColor(_fg, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy, _fNum as FontType, txt,
+                        Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
     }
 
     // ---- touch ---------------------------------------------------------------
@@ -211,6 +246,15 @@ class FaceView extends WatchUi.WatchFace {
         var r = _glyphR * k;
         var dx = x - _width / 2.0;
         var dy = y - GLYPH_Y * k;
+        if (dx.abs() <= halfGap(r, k)) {
+            var reach = r * MINI_R + 8 * k;
+            if ((y - MINI_UP_Y * k).abs() < reach) {
+                return Complications.COMPLICATION_TYPE_INTENSITY_MINUTES;
+            }
+            if ((y - MINI_DOWN_Y * k).abs() < reach) {
+                return Complications.COMPLICATION_TYPE_RECOVERY_TIME;
+            }
+        }
         if (dx.abs() > halfGap(r, k) || dy < -1.7 * r || dy > r + 22 * k) {
             return null;
         }
@@ -558,6 +602,39 @@ class FaceView extends WatchUi.WatchFace {
             return 0.0;
         }
         return info.floorsClimbed.toFloat() / info.floorsClimbedGoal;
+    }
+
+    // Weekly intensity minutes as a multiple of the weekly goal.
+    private function intensityProgress() as Float {
+        if (DEMO) {
+            return DEMO_VALUES[DEMO_SCENE][4];
+        }
+        var info = ActivityMonitor.getInfo();
+        var goal = info.activeMinutesWeekGoal;
+        if (info.activeMinutesWeek == null || goal == null || goal <= 0) {
+            return 0.0;
+        }
+        return info.activeMinutesWeek.total.toFloat() / goal;
+    }
+
+    private function intensityMinutes() as Number {
+        if (DEMO) {
+            return Math.round(DEMO_VALUES[DEMO_SCENE][4] * INTENSITY_GOAL_DEMO).toNumber();
+        }
+        var info = ActivityMonitor.getInfo();
+        return info.activeMinutesWeek == null ? 0 : info.activeMinutesWeek.total;
+    }
+
+    // Hours until recovered from the last activity, 0 when recovered.
+    private function recoveryHours() as Number {
+        if (DEMO) {
+            return DEMO_VALUES[DEMO_SCENE][5];
+        }
+        var info = ActivityMonitor.getInfo();
+        if (!(info has :timeToRecovery) || info.timeToRecovery == null) {
+            return 0;
+        }
+        return info.timeToRecovery;
     }
 
     // ---- drawing helpers -----------------------------------------------------
