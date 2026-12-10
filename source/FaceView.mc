@@ -270,8 +270,9 @@ class FaceView extends WatchUi.WatchFace {
 
     // A data field: a small ring with the value inside and its icon above
     // (upper field) or below (lower field).
-    // One data field: a ring only for fields with a goal (intensity
-    // minutes), otherwise just the value; the icon on the outer side.
+    // One data field: a ring for fields with a goal (intensity minutes,
+    // recovery time counting down, training status in its colour),
+    // otherwise just the value; the icon on the outer side.
     private function drawSlot(dc as Dc, cx as Float, cy as Float, rr as Float, k as Float,
                               type as Number, up as Boolean) as Void {
         var icon = null;
@@ -286,14 +287,29 @@ class FaceView extends WatchUi.WatchFace {
             icon = Rez.Drawables.IconBolt;
             half = rr * 1.12;
         } else if (type == Complications.COMPLICATION_TYPE_RECOVERY_TIME) {
-            txt = recoveryHours().toString() + "h";
+            // The goal backwards: the ring is the time still to wait (of
+            // Garmin's longest, 96 h) and empties; recovered, it closes green
+            // with the green goals.
+            var rec = recoveryHours();
+            var frac = rec / RECOVERY_MAX;
+            var color = _fg;
+            if (rec <= 0 && _goalColors) {
+                frac = 1.0;
+                color = _green;
+            }
+            drawMiniRing(dc, cx, cy, rr, frac, color, rec.toString() + "h");
             icon = Rez.Drawables.IconRecovery;
+            half = rr * 1.12;
         } else if (type == Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT) {
             txt = notificationCount().toString();
             icon = Rez.Drawables.IconMessage;
         } else if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
-            sign = statusSign(trainingStatus());
+            // A closed ring in Garmin's status colour, a sign inside.
+            var ts = trainingStatus();
+            sign = statusSign(ts);
+            drawMiniRing(dc, cx, cy, rr, ts != TS_NONE ? 1.0 : 0.0, statusColor(ts), "");
             icon = Rez.Drawables.IconTrainst;
+            half = rr * 1.12;
         } else {
             return;
         }
@@ -305,14 +321,12 @@ class FaceView extends WatchUi.WatchFace {
         } else if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
             if (sign != null) {
                 drawIcon(dc, cx, cy, sign);
-                half = iconBitmap(sign).getHeight() / 2.0;
             } else {
                 // No status yet: a short grey dash.
                 var w = Math.round(6 * k).toNumber();
                 var h = Math.round(2 * k).toNumber();
                 dc.setColor(_half, Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(Math.round(cx - w / 2.0).toNumber(), Math.round(cy - h / 2.0).toNumber(), w, h);
-                half = h / 2.0;
             }
         }
         var bmp = iconBitmap(icon);
@@ -783,17 +797,32 @@ class FaceView extends WatchUi.WatchFace {
         return TS_NONE;
     }
 
-    // The sign for a training status, in its colour; null for none.
+    // Garmin's training status colours, the nearest MIP colours there.
+    private function statusColor(ts as Number) as Number {
+        switch (ts) {
+            case TS_PEAKING:      return _oled ? 0xA66BE0 : 0xAA55FF;
+            case TS_PRODUCTIVE:   return _green;
+            case TS_MAINTAINING:  return _oled ? 0xF2C94C : 0xFFAA00;
+            case TS_RECOVERY:     return _oled ? 0x3FA7E2 : 0x00AAFF;
+            case TS_UNPRODUCTIVE: return _oled ? 0xF0892E : 0xFF5500;
+            case TS_DETRAINING:   return _half;
+            case TS_OVERREACHING:
+            case TS_STRAINED:     return _red;
+        }
+        return _track;
+    }
+
+    // The white sign inside the training status ring; null for none.
     private function statusSign(ts as Number) as ResourceId? {
         switch (ts) {
-            case TS_PEAKING:      return Rez.Drawables.IconTspeaking;
-            case TS_PRODUCTIVE:   return Rez.Drawables.IconTsproductive;
-            case TS_MAINTAINING:  return Rez.Drawables.IconTsmaintaining;
-            case TS_RECOVERY:     return Rez.Drawables.IconTsrecovery;
-            case TS_UNPRODUCTIVE: return Rez.Drawables.IconTsunproductive;
-            case TS_DETRAINING:   return Rez.Drawables.IconTsdetraining;
+            case TS_PEAKING:
+            case TS_PRODUCTIVE:   return Rez.Drawables.IconTsup;
+            case TS_MAINTAINING:  return Rez.Drawables.IconTsflat;
+            case TS_RECOVERY:     return Rez.Drawables.IconTsrest;
+            case TS_UNPRODUCTIVE:
+            case TS_DETRAINING:   return Rez.Drawables.IconTsdown;
             case TS_OVERREACHING:
-            case TS_STRAINED:     return Rez.Drawables.IconTsstrained;
+            case TS_STRAINED:     return Rez.Drawables.IconTswarn;
         }
         return null;
     }

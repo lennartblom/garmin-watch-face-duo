@@ -6,12 +6,10 @@
         <bitmap id="IconTrainst" filename="icon_trainst.png" dithering="none" />
         <bitmap id="IconBt" filename="icon_bt.png" dithering="none" />
         <bitmap id="IconBtdim" filename="icon_btdim.png" dithering="none" />
-        <bitmap id="IconTspeaking" filename="icon_tspeaking.png" dithering="none" />
-        <bitmap id="IconTsproductive" filename="icon_tsproductive.png" dithering="none" />
-        <bitmap id="IconTsmaintaining" filename="icon_tsmaintaining.png" dithering="none" />
-        <bitmap id="IconTsrecovery" filename="icon_tsrecovery.png" dithering="none" />
-        <bitmap id="IconTsunproductive" filename="icon_tsunproductive.png" dithering="none" />
-        <bitmap id="IconTsdetraining" filename="icon_tsdetraining.png" dithering="none" />
-        <bitmap id="IconTsstrained" filename="icon_tsstrained.png" dithering="none" />
+        <bitmap id="IconTsup" filename="icon_tsup.png" dithering="none" />
+        <bitmap id="IconTsdown" filename="icon_tsdown.png" dithering="none" />
+        <bitmap id="IconTsflat" filename="icon_tsflat.png" dithering="none" />
+        <bitmap id="IconTsrest" filename="icon_tsrest.png" dithering="none" />
+        <bitmap id="IconTswarn" filename="icon_tswarn.png" dithering="none" />
     </drawables>
 </resources>
