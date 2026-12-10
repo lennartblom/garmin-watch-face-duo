@@ -270,47 +270,53 @@ class FaceView extends WatchUi.WatchFace {
 
     // A data field: a small ring with the value inside and its icon above
     // (upper field) or below (lower field).
+    // One data field: a ring only for fields with a goal (intensity
+    // minutes), otherwise just the value; the icon on the outer side.
     private function drawSlot(dc as Dc, cx as Float, cy as Float, rr as Float, k as Float,
                               type as Number, up as Boolean) as Void {
-        var frac = 0.0;
-        var color = _fg;
-        var txt = "";
         var icon = null;
+        var txt = null;
+        var sign = null;
+        var half = 0.0;     // half the height of what sits at (cx, cy)
         if (type == Complications.COMPLICATION_TYPE_INTENSITY_MINUTES) {
             // This week's minutes, the ring towards the weekly goal.
-            frac = intensityProgress();
-            color = litColor(frac >= 1.0, _fg, _green);
-            txt = intensityMinutes().toString();
+            var frac = intensityProgress();
+            drawMiniRing(dc, cx, cy, rr, frac, litColor(frac >= 1.0, _fg, _green),
+                         intensityMinutes().toString());
             icon = Rez.Drawables.IconBolt;
+            half = rr * 1.12;
         } else if (type == Complications.COMPLICATION_TYPE_RECOVERY_TIME) {
-            // Hours left; the ring empties as you recover.
-            var rec = recoveryHours();
-            frac = rec / RECOVERY_MAX;
-            txt = rec.toString() + "h";
+            txt = recoveryHours().toString() + "h";
             icon = Rez.Drawables.IconRecovery;
         } else if (type == Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT) {
-            // Unread count; the ring closes while there are any.
-            var n = notificationCount();
-            frac = n > 0 ? 1.0 : 0.0;
-            txt = n.toString();
+            txt = notificationCount().toString();
             icon = Rez.Drawables.IconMessage;
         } else if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
-            // Garmin's status colour as a closed ring, a sign inside.
-            var ts = trainingStatus();
-            if (ts != TS_NONE) {
-                frac = 1.0;
-                color = statusColor(ts);
-            }
+            sign = statusSign(trainingStatus());
             icon = Rez.Drawables.IconTrainst;
         } else {
             return;
         }
-        drawMiniRing(dc, cx, cy, rr, frac, color, txt);
-        if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
-            drawStatusSign(dc, cx, cy, k, trainingStatus());
+        if (txt != null && _fNum != null) {
+            dc.setColor(_fg, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy, _fNum as FontType, txt,
+                        Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            half = Graphics.getFontAscent(_fNum as FontType) / 2.0;
+        } else if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
+            if (sign != null) {
+                drawIcon(dc, cx, cy, sign);
+                half = iconBitmap(sign).getHeight() / 2.0;
+            } else {
+                // No status yet: a short grey dash.
+                var w = Math.round(6 * k).toNumber();
+                var h = Math.round(2 * k).toNumber();
+                dc.setColor(_half, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(Math.round(cx - w / 2.0).toNumber(), Math.round(cy - h / 2.0).toNumber(), w, h);
+                half = h / 2.0;
+            }
         }
         var bmp = iconBitmap(icon);
-        var off = rr * 1.12 + 3 * k + bmp.getHeight() / 2.0;
+        var off = half + 4 * k + bmp.getHeight() / 2.0;
         drawIcon(dc, cx, up ? cy - off : cy + off, icon);
     }
 
@@ -777,42 +783,19 @@ class FaceView extends WatchUi.WatchFace {
         return TS_NONE;
     }
 
-    // Garmin's training status colours, the nearest MIP colours there.
-    private function statusColor(ts as Number) as Number {
+    // The sign for a training status, in its colour; null for none.
+    private function statusSign(ts as Number) as ResourceId? {
         switch (ts) {
-            case TS_PEAKING:      return _oled ? 0xA66BE0 : 0xAA55FF;
-            case TS_PRODUCTIVE:   return _green;
-            case TS_MAINTAINING:  return _oled ? 0xF2C94C : 0xFFAA00;
-            case TS_RECOVERY:     return _oled ? 0x3FA7E2 : 0x00AAFF;
-            case TS_UNPRODUCTIVE: return _oled ? 0xF0892E : 0xFF5500;
-            case TS_DETRAINING:   return _half;
+            case TS_PEAKING:      return Rez.Drawables.IconTspeaking;
+            case TS_PRODUCTIVE:   return Rez.Drawables.IconTsproductive;
+            case TS_MAINTAINING:  return Rez.Drawables.IconTsmaintaining;
+            case TS_RECOVERY:     return Rez.Drawables.IconTsrecovery;
+            case TS_UNPRODUCTIVE: return Rez.Drawables.IconTsunproductive;
+            case TS_DETRAINING:   return Rez.Drawables.IconTsdetraining;
             case TS_OVERREACHING:
-            case TS_STRAINED:     return _red;
+            case TS_STRAINED:     return Rez.Drawables.IconTsstrained;
         }
-        return _track;
-    }
-
-    // The sign inside the training status ring; a short dash for no status.
-    private function drawStatusSign(dc as Dc, cx as Float, cy as Float, k as Float, ts as Number) as Void {
-        var id = null;
-        switch (ts) {
-            case TS_PEAKING:
-            case TS_PRODUCTIVE:   id = Rez.Drawables.IconTsup; break;
-            case TS_MAINTAINING:  id = Rez.Drawables.IconTsflat; break;
-            case TS_RECOVERY:     id = Rez.Drawables.IconTsrest; break;
-            case TS_UNPRODUCTIVE:
-            case TS_DETRAINING:   id = Rez.Drawables.IconTsdown; break;
-            case TS_OVERREACHING:
-            case TS_STRAINED:     id = Rez.Drawables.IconTswarn; break;
-        }
-        if (id != null) {
-            drawIcon(dc, cx, cy, id);
-        } else {
-            var w = Math.round(6 * k).toNumber();
-            var h = Math.round(2 * k).toNumber();
-            dc.setColor(_half, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(Math.round(cx - w / 2.0).toNumber(), Math.round(cy - h / 2.0).toNumber(), w, h);
-        }
+        return null;
     }
 
     // System.CONNECTION_STATE_*: not initialised (Bluetooth off), not

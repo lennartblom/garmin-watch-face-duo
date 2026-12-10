@@ -200,34 +200,47 @@ function dateGlyph(code as Number) as ResourceId? {{
 # ("arc", (cx, cy, r), start, end, width) with PIL angles (0 = 3 o'clock,
 # clockwise). Colour "fg" is the text white, "dim" a grey just above black.
 ICONS = {
-    # Recovery is a clock with an arrow turning around it, open at the top left.
     "bolt": (0.62, 1.0, "fg", [("poly", [(0.70, 0.0), (0.05, 0.60), (0.46, 0.60), (0.30, 1.0),
                                          (0.95, 0.40), (0.54, 0.40)])]),
+    # Recovery: a clock with an arrow turning around it, open at the top left.
     "recovery": (1.0, 1.05, "fg", [("arc", (0.53, 0.53, 0.36), 180, 90 + 360, 0.13),
                                    ("poly", [(0.17, 0.29), (0.0, 0.53), (0.34, 0.53)]),
                                    ("line", [(0.53, 0.33), (0.53, 0.55), (0.70, 0.55)], 0.11)]),
     "message": (1.15, 0.8, "fg", [("rrect", (0.0, 0.0, 1.0, 0.76), 0.26),
                                   ("poly", [(0.18, 0.66), (0.48, 0.66), (0.14, 1.0)])]),
-    # Bluetooth: white while the phone is connected, barely visible grey
-    # while Bluetooth is on but the phone is away.
-    # Training status: a gauge above or below the ring, and inside the ring
-    # a sign for the status (up, level, down, rest, warning).
+    # Training status: a gauge as the icon; the value is a sign in Garmin's
+    # status colour (TS_SIGNS below).
     "trainst": (1.3, 1.0, "fg", [("arc", (0.5, 0.9, 0.4), 180, 360, 0.2),
                                   ("line", [(0.5, 0.9), (0.76, 0.42)], 0.18)]),
-    "tsup": (0.8, 0.95, "fg", [("line", [(0.5, 1.0), (0.5, 0.3)], 0.2),
-                               ("poly", [(0.5, 0.0), (1.0, 0.5), (0.0, 0.5)])]),
-    "tsdown": (0.8, 0.95, "fg", [("line", [(0.5, 0.0), (0.5, 0.7)], 0.2),
-                                 ("poly", [(0.5, 1.0), (1.0, 0.5), (0.0, 0.5)])]),
-    "tsflat": (1.25, 0.8, "fg", [("line", [(0.0, 0.5), (0.65, 0.5)], 0.24),
-                                 ("poly", [(1.0, 0.5), (0.55, 0.0), (0.55, 1.0)])]),
-    "tsrest": (0.85, 0.95, "fg", [("arc", (0.55, 0.5, 0.36), 70, 290, 0.2)]),
-    "tswarn": (0.34, 0.95, "fg", [("rrect", (0.0, 0.0, 1.0, 0.66), 0.12),
-                                  ("rrect", (0.0, 0.8, 1.0, 1.0), 0.1)]),
+    # Bluetooth: white while the phone is connected, barely visible grey
+    # while Bluetooth is on but the phone is away.
     "bt": (0.62, 0.8, "fg", [("line", [(0.05, 0.27), (0.85, 0.73), (0.48, 0.96), (0.48, 0.04),
                                         (0.85, 0.27), (0.05, 0.73)], 0.1)]),
     "btdim": (0.62, 0.8, "dim", [("line", [(0.05, 0.27), (0.85, 0.73), (0.48, 0.96), (0.48, 0.04),
                                             (0.85, 0.27), (0.05, 0.73)], 0.1)]),
 }
+
+
+# Training status signs, one bitmap per status: name -> (shape, AMOLED
+# colour, MIP colour). Colours as in the watch's own training status page.
+TS_SHAPES = {
+    "up": (0.8, [("line", [(0.5, 1.0), (0.5, 0.3)], 0.2), ("poly", [(0.5, 0.0), (1.0, 0.5), (0.0, 0.5)])]),
+    "down": (0.8, [("line", [(0.5, 0.0), (0.5, 0.7)], 0.2), ("poly", [(0.5, 1.0), (1.0, 0.5), (0.0, 0.5)])]),
+    "flat": (1.0, [("line", [(0.0, 0.5), (0.6, 0.5)], 0.2), ("poly", [(1.0, 0.5), (0.5, 0.08), (0.5, 0.92)])]),
+    "rest": (0.85, [("arc", (0.55, 0.5, 0.38), 70, 290, 0.2)]),
+    "warn": (0.34, [("rrect", (0.0, 0.0, 1.0, 0.66), 0.12), ("rrect", (0.0, 0.8, 1.0, 1.0), 0.1)]),
+}
+TS_SIGNS = {
+    "peaking": ("up", (0xA6, 0x6B, 0xE0), (0xAA, 0x55, 0xFF)),
+    "productive": ("up", (0x6E, 0xC6, 0x4F), (0x00, 0xAA, 0x00)),
+    "maintaining": ("flat", (0xF2, 0xC9, 0x4C), (0xFF, 0xAA, 0x00)),
+    "recovery": ("rest", (0x3F, 0xA7, 0xE2), (0x00, 0xAA, 0xFF)),
+    "unproductive": ("down", (0xF0, 0x89, 0x2E), (0xFF, 0x55, 0x00)),
+    "detraining": ("down", (0x8E, 0x8E, 0x93), (0xAA, 0xAA, 0xAA)),
+    "strained": ("warn", (0xE2, 0x3F, 0x3F), (0xFF, 0x00, 0x00)),
+}
+for _n, (_shape, _oled, _mip) in TS_SIGNS.items():
+    ICONS["ts" + _n] = (TS_SHAPES[_shape][0], 1.0, (_oled, _mip), TS_SHAPES[_shape][1])
 
 
 def draw_icon(name: str, w: int) -> Image.Image:
@@ -255,6 +268,11 @@ def draw_icon(name: str, w: int) -> Image.Image:
             d.rounded_rectangle([x0 * sx, y0 * sy, x1 * sx - 1, y1 * sy - 1],
                                 radius=shape[2] * sy, fill=255)
     cov = big.resize((iw, h), Image.BOX)
+    if isinstance(colour, tuple):
+        if mip:
+            # One solid palette colour: no MIP shades between it and black.
+            return edge_image(cov.point(lambda a: 255 if a >= 110 else 0), colour[1], False)
+        return edge_image(cov, colour[0], False)
     if colour == "dim":
         if mip:
             # The darkest MIP grey, solid: there is nothing between it and black.
