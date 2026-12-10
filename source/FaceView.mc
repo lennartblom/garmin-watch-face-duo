@@ -78,11 +78,11 @@ class FaceView extends WatchUi.WatchFace {
     const DEMO_GOALS = false;   // demo builds: force the green goals setting on
     //                       battery, days, steps, floors
     // [battery %, battery days, steps, floors, intensity minutes x goal,
-    //  recovery hours, notifications, phone connected]
-    const DEMO_VALUES = [[68, 6, 0.74, 2.3, 0.57, 18, 3, 1], [14, 1, 0.38, 0.6, 0.13, 52, 0, 0],
-                         [91, 9, 1.0, 3.2, 1.4, 0, 12, 1]];
+    //  recovery hours, notifications, phone connected, training status (TS_*)]
+    const DEMO_VALUES = [[68, 6, 0.74, 2.3, 0.57, 18, 3, 1, 2], [14, 1, 0.38, 0.6, 0.13, 52, 0, 0, 8],
+                         [91, 9, 1.0, 3.2, 1.4, 0, 12, 1, 1]];
     // Demo builds: what the two data fields show (Complications types:
-    // 5 intensity minutes, 21 recovery time, 17 notifications).
+    // 5 intensity minutes, 21 recovery time, 17 notifications, 26 training status).
     const DEMO_SLOTS = [5, 21];
     const INTENSITY_GOAL_DEMO = 150;
 
@@ -93,6 +93,18 @@ class FaceView extends WatchUi.WatchFace {
     const BT_Y = 268.0;         // the small Bluetooth sign
     const MINI_R = 0.54;        // fraction of the glyph radius
     const RECOVERY_MAX = 96.0;  // hours: Garmin's longest recovery time
+
+    // Training status, read from the device's own (localised) word.
+    enum { TS_NONE, TS_PEAKING, TS_PRODUCTIVE, TS_MAINTAINING, TS_RECOVERY,
+           TS_UNPRODUCTIVE, TS_DETRAINING, TS_OVERREACHING, TS_STRAINED }
+    // Words to look for, English and German, in this order (the "un-"
+    // ones before the plain ones).
+    const TS_WORDS = [["unprodu", TS_UNPRODUCTIVE], ["peak", TS_PEAKING], ["höchst", TS_PEAKING],
+                      ["produ", TS_PRODUCTIVE], ["maint", TS_MAINTAINING], ["erhalt", TS_MAINTAINING],
+                      ["recover", TS_RECOVERY], ["erhol", TS_RECOVERY], ["detrain", TS_DETRAINING],
+                      ["abbau", TS_DETRAINING], ["overreach", TS_OVERREACHING], ["überl", TS_OVERREACHING],
+                      ["überb", TS_OVERREACHING], ["strain", TS_STRAINED], ["belast", TS_STRAINED],
+                      ["anstreng", TS_STRAINED]];
 
     private var _oled as Boolean = false;
     private var _glyphR as Float = GLYPH_R_MIP;
@@ -282,10 +294,21 @@ class FaceView extends WatchUi.WatchFace {
             frac = n > 0 ? 1.0 : 0.0;
             txt = n.toString();
             icon = Rez.Drawables.IconMessage;
+        } else if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
+            // Garmin's status colour as a closed ring, a sign inside.
+            var ts = trainingStatus();
+            if (ts != TS_NONE) {
+                frac = 1.0;
+                color = statusColor(ts);
+            }
+            icon = Rez.Drawables.IconTrainst;
         } else {
             return;
         }
         drawMiniRing(dc, cx, cy, rr, frac, color, txt);
+        if (type == Complications.COMPLICATION_TYPE_TRAINING_STATUS) {
+            drawStatusSign(dc, cx, cy, k, trainingStatus());
+        }
         var bmp = iconBitmap(icon);
         var off = rr * 1.12 + 3 * k + bmp.getHeight() / 2.0;
         drawIcon(dc, cx, up ? cy - off : cy + off, icon);
@@ -731,6 +754,65 @@ class FaceView extends WatchUi.WatchFace {
         }
         var n = System.getDeviceSettings().notificationCount;
         return n == null ? 0 : n;
+    }
+
+    private function trainingStatus() as Number {
+        if (DEMO) {
+            return DEMO_VALUES[DEMO_SCENE][8];
+        }
+        try {
+            var c = Complications.getComplication(
+                new Complications.Id(Complications.COMPLICATION_TYPE_TRAINING_STATUS));
+            var v = c.value;
+            if (v instanceof String) {
+                var word = v.toLower();
+                for (var i = 0; i < TS_WORDS.size(); i++) {
+                    if (word.find(TS_WORDS[i][0] as String) != null) {
+                        return TS_WORDS[i][1] as Number;
+                    }
+                }
+            }
+        } catch (e) {
+        }
+        return TS_NONE;
+    }
+
+    // Garmin's training status colours, the nearest MIP colours there.
+    private function statusColor(ts as Number) as Number {
+        switch (ts) {
+            case TS_PEAKING:      return _oled ? 0xA66BE0 : 0xAA55FF;
+            case TS_PRODUCTIVE:   return _green;
+            case TS_MAINTAINING:  return _oled ? 0xF2C94C : 0xFFAA00;
+            case TS_RECOVERY:     return _oled ? 0x3FA7E2 : 0x00AAFF;
+            case TS_UNPRODUCTIVE: return _oled ? 0xF0892E : 0xFF5500;
+            case TS_DETRAINING:   return _half;
+            case TS_OVERREACHING:
+            case TS_STRAINED:     return _red;
+        }
+        return _track;
+    }
+
+    // The sign inside the training status ring; a short dash for no status.
+    private function drawStatusSign(dc as Dc, cx as Float, cy as Float, k as Float, ts as Number) as Void {
+        var id = null;
+        switch (ts) {
+            case TS_PEAKING:
+            case TS_PRODUCTIVE:   id = Rez.Drawables.IconTsup; break;
+            case TS_MAINTAINING:  id = Rez.Drawables.IconTsflat; break;
+            case TS_RECOVERY:     id = Rez.Drawables.IconTsrest; break;
+            case TS_UNPRODUCTIVE:
+            case TS_DETRAINING:   id = Rez.Drawables.IconTsdown; break;
+            case TS_OVERREACHING:
+            case TS_STRAINED:     id = Rez.Drawables.IconTswarn; break;
+        }
+        if (id != null) {
+            drawIcon(dc, cx, cy, id);
+        } else {
+            var w = Math.round(6 * k).toNumber();
+            var h = Math.round(2 * k).toNumber();
+            dc.setColor(_half, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(Math.round(cx - w / 2.0).toNumber(), Math.round(cy - h / 2.0).toNumber(), w, h);
+        }
     }
 
     // System.CONNECTION_STATE_*: not initialised (Bluetooth off), not

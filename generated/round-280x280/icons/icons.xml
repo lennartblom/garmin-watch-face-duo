@@ -3,6 +3,12 @@
         <bitmap id="IconBolt" filename="icon_bolt.png" dithering="none" />
         <bitmap id="IconRecovery" filename="icon_recovery.png" dithering="none" />
         <bitmap id="IconMessage" filename="icon_message.png" dithering="none" />
+        <bitmap id="IconTrainst" filename="icon_trainst.png" dithering="none" />
+        <bitmap id="IconTsup" filename="icon_tsup.png" dithering="none" />
+        <bitmap id="IconTsdown" filename="icon_tsdown.png" dithering="none" />
+        <bitmap id="IconTsflat" filename="icon_tsflat.png" dithering="none" />
+        <bitmap id="IconTsrest" filename="icon_tsrest.png" dithering="none" />
+        <bitmap id="IconTswarn" filename="icon_tswarn.png" dithering="none" />
         <bitmap id="IconBt" filename="icon_bt.png" dithering="none" />
         <bitmap id="IconBtdim" filename="icon_btdim.png" dithering="none" />
     </drawables>

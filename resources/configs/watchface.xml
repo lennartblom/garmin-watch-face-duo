@@ -13,11 +13,13 @@
                 <type default="true">Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
                 <type>Complications.COMPLICATION_TYPE_RECOVERY_TIME</type>
                 <type>Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT</type>
+                <type>Complications.COMPLICATION_TYPE_TRAINING_STATUS</type>
             </complication>
             <complication id="2">
                 <type default="true">Complications.COMPLICATION_TYPE_RECOVERY_TIME</type>
                 <type>Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
                 <type>Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT</type>
+                <type>Complications.COMPLICATION_TYPE_TRAINING_STATUS</type>
             </complication>
         </data>
     </watchface-config>
