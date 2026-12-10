@@ -79,10 +79,15 @@ figure height: tall and narrow by design, not stretched. The date is
 Inter (OFL), the closest open match to Apple's SF Pro, with its open 6 and
 9 as defaults (`tools/open_digits.py`, needs fonttools) and a touch lighter
 on MIP, so 9 never reads as 8 on the coarse pixels. The battery days use
-Garmin's Roboto Condensed system font, as on Hairline. On MIP the big
-numerals are crisp 1-bit glyphs: MIP can't show smoothed grey edges and
-rounds them unevenly, so the outline is cut at half coverage instead. Bitmap fonts and
-launcher icons per resolution are generated into `generated/round-<W>x<W>/`:
+Garmin's Roboto Condensed system font, as on Hairline. The big
+numerals are one bitmap per digit, not a font: Connect IQ imports custom
+fonts as 1-bit, which left them with stepped edges. The bitmaps keep a
+smooth edge, blended onto the black background in advance (every grey on
+AMOLED, the two greys of the MIP palette there). The floors factor (`2×`)
+is Garmin's Roboto Condensed Bold on AMOLED and a hand-drawn 5 × 7 pixel
+font on MIP, where any outline font that small turns blotchy. Digits,
+bitmap fonts and launcher icons per resolution are generated into
+`generated/round-<W>x<W>/`:
 
 ```bash
 python tools/make_assets.py   # needs Pillow

@@ -87,10 +87,16 @@ class FaceView extends WatchUi.WatchFace {
     private var _goalColors as Boolean = false;
     private var _width as Number = 280;
 
-    private var _fTime as FontResource?;
-    private var _fTimeAod as FontResource?;
+    // The big time digits are bitmaps (see tools/make_assets.py): T for the
+    // active face, A for always-on. Per set: image top above the baseline,
+    // left padding and the advance of each digit.
+    private var _digitMetrics as Dictionary?;
+    // Only the bitmaps of the digits on screen stay loaded.
+    private var _digitCache as Dictionary = {};
     private var _fDate as FontResource?;
-    private var _fNum as FontResource?;
+    // Floors factor: a hand-drawn pixel font on MIP, Garmin's smoothed
+    // Roboto Condensed Bold on AMOLED (the bitmap font as fallback).
+    private var _fNum as FontType?;
     // Battery days: Garmin's Roboto Condensed, same size, grey and tracking
     // as the battery days on Hairline.
     private var _fSide as FontType?;
@@ -138,8 +144,7 @@ class FaceView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         _width = dc.getWidth();
-        _fTime = WatchUi.loadResource(Rez.Fonts.Time) as FontResource;
-        _fTimeAod = WatchUi.loadResource(Rez.Fonts.Timeaod) as FontResource;
+        _digitMetrics = WatchUi.loadResource(Rez.JsonData.DigitTops) as Dictionary;
         _fDate = WatchUi.loadResource(Rez.Fonts.Date) as FontResource;
         _fNum = WatchUi.loadResource(Rez.Fonts.Num) as FontResource;
         _dateFmt = WatchUi.loadResource(Rez.Strings.DateFmt) as String;
@@ -150,6 +155,12 @@ class FaceView extends WatchUi.WatchFace {
             var f = Graphics.getVectorFont({ :face => ["RobotoCondensedRegular"], :size => (12 * hk).toNumber() });
             if (f != null) {
                 _fSide = f;
+            }
+            if (_oled) {
+                var n = Graphics.getVectorFont({ :face => ["RobotoCondensedBold"], :size => (11 * hk).toNumber() });
+                if (n != null) {
+                    _fNum = n;
+                }
             }
         }
     }
@@ -180,7 +191,7 @@ class FaceView extends WatchUi.WatchFace {
         var gy = GLYPH_Y * k;
         var r = _glyphR * k;
         drawDate(dc, cx, DATE_Y * k, _date);
-        drawTime(dc, cx, (_oled ? TIME_BASE : TIME_BASE_MIP) * k, halfGap(r, k), _fTime, _fg);
+        drawTime(dc, cx, (_oled ? TIME_BASE : TIME_BASE_MIP) * k, halfGap(r, k), "T");
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
     }
@@ -217,7 +228,7 @@ class FaceView extends WatchUi.WatchFace {
         cx += dx;
         var gy = GLYPH_Y * k + dy;
         var r = _glyphR * k;
-        drawTime(dc, cx, TIME_BASE * k + dy, halfGap(r, k), _fTimeAod, 0x8E8E93);
+        drawTime(dc, cx, TIME_BASE * k + dy, halfGap(r, k), "A");
 
         var pen = (1.5 * k).toNumber();
         dc.setPenWidth(pen < 1 ? 1 : pen);
@@ -255,14 +266,56 @@ class FaceView extends WatchUi.WatchFace {
     // Hours ending half a gap left of the centre, minutes starting half a
     // gap right of it; no colon.
     private function drawTime(dc as Dc, cx as Float, baseline as Float, halfGap as Float,
-                              font as FontResource?, color as Number) as Void {
-        if (font == null) {
+                              set as String) as Void {
+        var metrics = _digitMetrics;
+        if (metrics == null) {
             return;
         }
-        var y = baseline - Graphics.getFontAscent(font);
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - halfGap, y, font, hours(), Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(cx + halfGap, y, font, System.getClockTime().min.format("%02d"), Graphics.TEXT_JUSTIFY_LEFT);
+        var m = metrics[set] as Dictionary;
+        var h = hours();
+        var min = System.getClockTime().min.format("%02d");
+        var needed = {};
+        var y = baseline + (m["top"] as Number);
+        drawDigits(dc, cx - halfGap - digitsWidth(m, h), y, h, set, m, needed);
+        drawDigits(dc, cx + halfGap, y, min, set, m, needed);
+        _digitCache = needed;
+    }
+
+    private function digitsWidth(m as Dictionary, text as String) as Number {
+        var adv = m["adv"] as Array<Number>;
+        var w = 0;
+        var chars = text.toCharArray();
+        for (var i = 0; i < chars.size(); i++) {
+            w += adv[chars[i].toNumber() - 48];
+        }
+        return w;
+    }
+
+    private function drawDigits(dc as Dc, x as Float, y as Float, text as String, set as String,
+                                m as Dictionary, needed as Dictionary) as Void {
+        var adv = m["adv"] as Array<Number>;
+        var pad = m["pad"] as Number;
+        var chars = text.toCharArray();
+        for (var i = 0; i < chars.size(); i++) {
+            var d = chars[i].toNumber() - 48;
+            var key = set + d;
+            var bmp = _digitCache[key];
+            if (bmp == null) {
+                bmp = WatchUi.loadResource(digitRez(set, d));
+            }
+            needed[key] = bmp;
+            dc.drawBitmap(x - pad, y, bmp as BitmapResource);
+            x += adv[d];
+        }
+    }
+
+    private function digitRez(set as String, d as Number) as ResourceId {
+        var ids = set.equals("A")
+            ? [Rez.Drawables.A0, Rez.Drawables.A1, Rez.Drawables.A2, Rez.Drawables.A3, Rez.Drawables.A4,
+               Rez.Drawables.A5, Rez.Drawables.A6, Rez.Drawables.A7, Rez.Drawables.A8, Rez.Drawables.A9]
+            : [Rez.Drawables.T0, Rez.Drawables.T1, Rez.Drawables.T2, Rez.Drawables.T3, Rez.Drawables.T4,
+               Rez.Drawables.T5, Rez.Drawables.T6, Rez.Drawables.T7, Rez.Drawables.T8, Rez.Drawables.T9];
+        return ids[d] as ResourceId;
     }
 
     private function hours() as String {
@@ -510,7 +563,7 @@ class FaceView extends WatchUi.WatchFace {
     }
 
     // drawText with the baseline at y.
-    private function drawBaseline(dc as Dc, x as Float, y as Float, font as FontResource?, txt as String) as Void {
+    private function drawBaseline(dc as Dc, x as Float, y as Float, font as FontType?, txt as String) as Void {
         if (font == null) {
             return;
         }
