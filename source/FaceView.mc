@@ -90,7 +90,7 @@ class FaceView extends WatchUi.WatchFace {
     // intensity minutes above the glyph, recovery time below it.
     const MINI_UP_Y = 77.0;
     const MINI_DOWN_Y = 212.0;
-    const BT_Y = 268.0;         // the phone-lost sign, only when disconnected
+    const BT_Y = 268.0;         // the small Bluetooth sign
     const MINI_R = 0.54;        // fraction of the glyph radius
     const RECOVERY_MAX = 96.0;  // hours: Garmin's longest recovery time
 
@@ -247,8 +247,12 @@ class FaceView extends WatchUi.WatchFace {
             drawSlot(dc, cx, MINI_UP_Y * k, r * MINI_R, k, _slotUp, true);
             drawSlot(dc, cx, MINI_DOWN_Y * k, r * MINI_R, k, _slotDown, false);
         }
-        if (!phoneConnected()) {
-            drawIcon(dc, cx, BT_Y * k, Rez.Drawables.IconBtoff);
+        // Bluetooth, small at the bottom: white with the phone connected,
+        // a barely visible grey while it is away, nothing when Bluetooth is off.
+        var bt = btState();
+        if (bt != System.CONNECTION_STATE_NOT_INITIALIZED) {
+            drawIcon(dc, cx, BT_Y * k,
+                     bt == System.CONNECTION_STATE_CONNECTED ? Rez.Drawables.IconBt : Rez.Drawables.IconBtdim);
         }
     }
 
@@ -271,7 +275,7 @@ class FaceView extends WatchUi.WatchFace {
             var rec = recoveryHours();
             frac = rec / RECOVERY_MAX;
             txt = rec.toString() + "h";
-            icon = Rez.Drawables.IconHourglass;
+            icon = Rez.Drawables.IconRecovery;
         } else if (type == Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT) {
             // Unread count; the ring closes while there are any.
             var n = notificationCount();
@@ -729,11 +733,21 @@ class FaceView extends WatchUi.WatchFace {
         return n == null ? 0 : n;
     }
 
-    private function phoneConnected() as Boolean {
+    // System.CONNECTION_STATE_*: not initialised (Bluetooth off), not
+    // connected, connected.
+    private function btState() as Number {
         if (DEMO) {
-            return DEMO_VALUES[DEMO_SCENE][7] == 1;
+            return DEMO_VALUES[DEMO_SCENE][7] == 1
+                ? System.CONNECTION_STATE_CONNECTED : System.CONNECTION_STATE_NOT_CONNECTED;
         }
-        return System.getDeviceSettings().phoneConnected;
+        var ds = System.getDeviceSettings();
+        if (ds has :connectionInfo) {
+            var info = ds.connectionInfo[:bluetooth];
+            if (info != null) {
+                return info.state as Number;
+            }
+        }
+        return ds.phoneConnected ? System.CONNECTION_STATE_CONNECTED : System.CONNECTION_STATE_NOT_CONNECTED;
     }
 
     // Which data field (1 upper, 2 lower) is at (x, y), for the watch
