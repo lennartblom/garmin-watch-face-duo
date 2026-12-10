@@ -4,4 +4,6 @@
     <string id="DateFmt">$1$, $2$. $3$</string>
     <string id="StyleClean">Clean</string>
     <string id="StyleGoals">Ziele grün</string>
+    <string id="StyleCleanCentre">Clean · nur Mitte</string>
+    <string id="StyleGoalsCentre">Ziele grün · nur Mitte</string>
 </strings>

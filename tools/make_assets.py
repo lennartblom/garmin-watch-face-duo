@@ -191,6 +191,71 @@ function dateGlyph(code as Number) as ResourceId? {{
 """)
 
 
+# Small icons above and below the data rings, and the phone-lost sign.
+# Drawn as vector shapes in a unit box (x, y in 0..1, scaled to the icon's
+# width and height), 8x supersampled, edge pre-blended onto black: every
+# grey on AMOLED, the two MIP greys there (a little larger on MIP, where
+# 1-bit pixel icons looked blocky). The Bluetooth strike is red.
+# name -> (aspect w/h, [("poly", points) | ("line", points, width) | ("rrect", box, radius)])
+ICONS = {
+    "bolt": (0.62, [("poly", [(0.70, 0.0), (0.05, 0.60), (0.46, 0.60), (0.30, 1.0),
+                              (0.95, 0.40), (0.54, 0.40)])]),
+    "hourglass": (0.70, [("poly", [(0.0, 0.0), (1.0, 0.0), (1.0, 0.13), (0.0, 0.13)]),
+                         ("poly", [(0.0, 0.87), (1.0, 0.87), (1.0, 1.0), (0.0, 1.0)]),
+                         ("poly", [(0.12, 0.13), (0.88, 0.13), (0.56, 0.50), (0.44, 0.50)]),
+                         ("poly", [(0.44, 0.50), (0.56, 0.50), (0.88, 0.87), (0.12, 0.87)])]),
+    "message": (1.15, [("rrect", (0.0, 0.0, 1.0, 0.76), 0.26),
+                       ("poly", [(0.18, 0.66), (0.48, 0.66), (0.14, 1.0)])]),
+    "btoff": (0.95, [("line", [(0.20, 0.27), (0.68, 0.73), (0.44, 0.96), (0.44, 0.04),
+                               (0.68, 0.27), (0.20, 0.73)], 0.09),
+                     ("red", [(0.02, 0.04), (0.98, 0.96)], 0.09)]),
+}
+
+def draw_icon(name: str, w: int) -> Image.Image:
+    mip = w in MIP
+    aspect, shapes = ICONS[name]
+    h = round(w * (12 / 260 if mip else 17 / 416) * (1.25 if name == "btoff" else 1))
+    iw = max(1, round(h * aspect))
+    ss = 8
+    big = Image.new("L", (iw * ss, h * ss), 0)
+    red = Image.new("L", big.size, 0)
+    d = ImageDraw.Draw(big)
+    sx, sy = iw * ss, h * ss
+    for shape in shapes:
+        if shape[0] == "red":
+            ImageDraw.Draw(red).line([(x * sx, y * sy) for x, y in shape[1]], fill=255,
+                                     width=max(1, round(shape[2] * sy)))
+            continue
+        if shape[0] == "poly":
+            d.polygon([(x * sx, y * sy) for x, y in shape[1]], fill=255)
+        elif shape[0] == "line":
+            d.line([(x * sx, y * sy) for x, y in shape[1]], fill=255,
+                   width=max(1, round(shape[2] * sy)), joint="curve")
+        else:
+            x0, y0, x1, y1 = shape[1]
+            d.rounded_rectangle([x0 * sx, y0 * sy, x1 * sx - 1, y1 * sy - 1],
+                                radius=shape[2] * sy, fill=255)
+    fg = (0xFF, 0xFF, 0xFF) if mip else (0xF2, 0xF2, 0xF7)
+    img = edge_image(big.resize((iw, h), Image.BOX), fg, mip)
+    if mip:
+        # Pure red, no greys: MIP has no dark red between black and #FF0000.
+        strike = red.resize((iw, h), Image.BOX).point(lambda a: 255 if a >= 110 else 0)
+        img.paste((255, 0, 0, 255), mask=strike)
+    else:
+        img.alpha_composite(edge_image(red.resize((iw, h), Image.BOX), (0xE2, 0x3F, 0x3F), False))
+    return img
+
+
+def make_icons(w: int, out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for name in ICONS:
+        draw_icon(name, w).save(out / f"icon_{name}.png")
+        entries.append(f'        <bitmap id="Icon{name.capitalize()}" filename="icon_{name}.png" dithering="none" />')
+    (out / "icons.xml").write_text("<resources>\n    <drawables>\n" + "\n".join(entries)
+                                   + "\n    </drawables>\n</resources>\n")
+
+
 def make_digits(w: int, out: Path) -> list:
     """One PNG per digit and set, all as tall as the tallest digit. Writes
     digits.json: per set the image top relative to the baseline (negative),
@@ -272,6 +337,7 @@ def main() -> None:
         (fonts / "fonts.xml").write_text("<fonts>\n" + "\n".join(entries) + "\n</fonts>\n")
         make_digits(w, base / "digits")
         make_date_glyphs(w, base / "date")
+        make_icons(w, base / "icons")
         make_icon(icon, draw / "launcher_icon.png")
         (draw / "drawables.xml").write_text(
             '<drawables>\n    <bitmap id="LauncherIcon" filename="launcher_icon.png" />\n</drawables>\n')

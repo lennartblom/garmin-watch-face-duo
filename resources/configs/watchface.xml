@@ -1,9 +1,24 @@
 <resources>
-    <!-- Styles for the fenix 8's own watch face editor (API 5.1+). -->
+    <!-- Styles and data fields for the fenix 8's own watch face editor (API 5.1+). -->
     <watchface-config>
         <styles>
             <style id="0" label="@Strings.StyleClean" default="true"/>
             <style id="1" label="@Strings.StyleGoals"/>
+            <style id="2" label="@Strings.StyleCleanCentre"/>
+            <style id="3" label="@Strings.StyleGoalsCentre"/>
         </styles>
+        <data>
+            <!-- 1: the small ring above the glyph, 2: the one below it. -->
+            <complication id="1">
+                <type default="true">Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
+                <type>Complications.COMPLICATION_TYPE_RECOVERY_TIME</type>
+                <type>Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT</type>
+            </complication>
+            <complication id="2">
+                <type default="true">Complications.COMPLICATION_TYPE_RECOVERY_TIME</type>
+                <type>Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
+                <type>Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT</type>
+            </complication>
+        </data>
     </watchface-config>
 </resources>

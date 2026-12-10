@@ -1,0 +1,8 @@
+<resources>
+    <drawables>
+        <bitmap id="IconBolt" filename="icon_bolt.png" dithering="none" />
+        <bitmap id="IconHourglass" filename="icon_hourglass.png" dithering="none" />
+        <bitmap id="IconMessage" filename="icon_message.png" dithering="none" />
+        <bitmap id="IconBtoff" filename="icon_btoff.png" dithering="none" />
+    </drawables>
+</resources>

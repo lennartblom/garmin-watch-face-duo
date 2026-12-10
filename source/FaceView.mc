@@ -77,15 +77,20 @@ class FaceView extends WatchUi.WatchFace {
     const DEMO_SCENE = 0;
     const DEMO_GOALS = false;   // demo builds: force the green goals setting on
     //                       battery, days, steps, floors
-    // [battery %, battery days, steps, floors, intensity minutes x goal, recovery hours]
-    const DEMO_VALUES = [[68, 6, 0.74, 2.3, 0.57, 18], [14, 1, 0.38, 0.6, 0.13, 52],
-                         [91, 9, 1.0, 3.2, 1.4, 0]];
+    // [battery %, battery days, steps, floors, intensity minutes x goal,
+    //  recovery hours, notifications, phone connected]
+    const DEMO_VALUES = [[68, 6, 0.74, 2.3, 0.57, 18, 3, 1], [14, 1, 0.38, 0.6, 0.13, 52, 0, 0],
+                         [91, 9, 1.0, 3.2, 1.4, 0, 12, 1]];
+    // Demo builds: what the two data fields show (Complications types:
+    // 5 intensity minutes, 21 recovery time, 17 notifications).
+    const DEMO_SLOTS = [5, 21];
     const INTENSITY_GOAL_DEMO = 150;
 
     // Small rings in the column between hours and minutes (280 px sketch):
     // intensity minutes above the glyph, recovery time below it.
-    const MINI_UP_Y = 78.0;
-    const MINI_DOWN_Y = 218.0;
+    const MINI_UP_Y = 77.0;
+    const MINI_DOWN_Y = 212.0;
+    const BT_Y = 268.0;         // the phone-lost sign, only when disconnected
     const MINI_R = 0.54;        // fraction of the glyph radius
     const RECOVERY_MAX = 96.0;  // hours: Garmin's longest recovery time
 
@@ -95,6 +100,14 @@ class FaceView extends WatchUi.WatchFace {
     // Style "Green goals" (watch face editor on the watch): steps arc and
     // stairs turn green once their goal is reached.
     private var _goalColors as Boolean = false;
+    // Styles "... · centre only": no data fields, just the glyph.
+    private var _centreOnly as Boolean = false;
+    // The two data fields of the watch face editor: 1 above the glyph,
+    // 2 below it. Each shows intensity minutes, recovery time or
+    // notifications.
+    private var _slotUp as Number = Complications.COMPLICATION_TYPE_INTENSITY_MINUTES;
+    private var _slotDown as Number = Complications.COMPLICATION_TYPE_RECOVERY_TIME;
+    private var _icons as Dictionary = {};
     private var _width as Number = 280;
 
     // The big time digits are bitmaps (see tools/make_assets.py): T for the
@@ -144,9 +157,30 @@ class FaceView extends WatchUi.WatchFace {
             var settings = WatchFaceConfig.getSettings(id);
             if (settings != null) {
                 style = settings.styleId;
+                var refs = settings.complicationSettings;
+                if (refs != null) {
+                    for (var i = 0; i < refs.size(); i++) {
+                        var cid = refs[i].complicationId;
+                        var type = cid != null ? cid.getType() : null;
+                        if (type == null) {
+                            continue;
+                        }
+                        if (refs[i].uniqueIdentifier == 1) {
+                            _slotUp = type as Number;
+                        } else if (refs[i].uniqueIdentifier == 2) {
+                            _slotDown = type as Number;
+                        }
+                    }
+                }
             }
         }
-        _goalColors = (style == 1) || (DEMO && DEMO_GOALS);
+        // Styles: 0 Clean, 1 Green goals, 2 and 3 the same with the centre only.
+        _goalColors = (style == 1) || (style == 3) || (DEMO && DEMO_GOALS);
+        _centreOnly = (style == 2) || (style == 3);
+        if (DEMO) {
+            _slotUp = DEMO_SLOTS[0];
+            _slotDown = DEMO_SLOTS[1];
+        }
     }
 
     // The colour of a lit part: green once its goal is reached, if the
@@ -209,14 +243,64 @@ class FaceView extends WatchUi.WatchFace {
         drawGlyph(dc, cx, gy, r);
         drawBatteryDays(dc, cx, gy + r + 13 * k);
 
-        // Intensity minutes this week, the ring towards the weekly goal.
-        var im = intensityProgress();
-        drawMiniRing(dc, cx, MINI_UP_Y * k, r * MINI_R, im,
-                     litColor(im >= 1.0, _fg, _green), intensityMinutes().toString());
-        // Recovery time: the ring empties as you recover.
-        var rec = recoveryHours();
-        drawMiniRing(dc, cx, MINI_DOWN_Y * k, r * MINI_R, rec / RECOVERY_MAX, _fg,
-                     rec.toString() + "h");
+        if (!_centreOnly) {
+            drawSlot(dc, cx, MINI_UP_Y * k, r * MINI_R, k, _slotUp, true);
+            drawSlot(dc, cx, MINI_DOWN_Y * k, r * MINI_R, k, _slotDown, false);
+        }
+        if (!phoneConnected()) {
+            drawIcon(dc, cx, BT_Y * k, Rez.Drawables.IconBtoff);
+        }
+    }
+
+    // A data field: a small ring with the value inside and its icon above
+    // (upper field) or below (lower field).
+    private function drawSlot(dc as Dc, cx as Float, cy as Float, rr as Float, k as Float,
+                              type as Number, up as Boolean) as Void {
+        var frac = 0.0;
+        var color = _fg;
+        var txt = "";
+        var icon = null;
+        if (type == Complications.COMPLICATION_TYPE_INTENSITY_MINUTES) {
+            // This week's minutes, the ring towards the weekly goal.
+            frac = intensityProgress();
+            color = litColor(frac >= 1.0, _fg, _green);
+            txt = intensityMinutes().toString();
+            icon = Rez.Drawables.IconBolt;
+        } else if (type == Complications.COMPLICATION_TYPE_RECOVERY_TIME) {
+            // Hours left; the ring empties as you recover.
+            var rec = recoveryHours();
+            frac = rec / RECOVERY_MAX;
+            txt = rec.toString() + "h";
+            icon = Rez.Drawables.IconHourglass;
+        } else if (type == Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT) {
+            // Unread count; the ring closes while there are any.
+            var n = notificationCount();
+            frac = n > 0 ? 1.0 : 0.0;
+            txt = n.toString();
+            icon = Rez.Drawables.IconMessage;
+        } else {
+            return;
+        }
+        drawMiniRing(dc, cx, cy, rr, frac, color, txt);
+        var bmp = iconBitmap(icon);
+        var off = rr * 1.12 + 3 * k + bmp.getHeight() / 2.0;
+        drawIcon(dc, cx, up ? cy - off : cy + off, icon);
+    }
+
+    private function iconBitmap(id as ResourceId) as BitmapResource {
+        var bmp = _icons[id];
+        if (bmp == null) {
+            bmp = WatchUi.loadResource(id);
+            _icons[id] = bmp;
+        }
+        return bmp as BitmapResource;
+    }
+
+    // Centred on (cx, cy), on whole pixels.
+    private function drawIcon(dc as Dc, cx as Float, cy as Float, id as ResourceId) as Void {
+        var bmp = iconBitmap(id);
+        dc.drawBitmap(Math.round(cx - bmp.getWidth() / 2.0).toNumber(),
+                      Math.round(cy - bmp.getHeight() / 2.0).toNumber(), bmp);
     }
 
     // A small ring: track, progress clockwise from 12 o'clock, value inside.
@@ -246,13 +330,13 @@ class FaceView extends WatchUi.WatchFace {
         var r = _glyphR * k;
         var dx = x - _width / 2.0;
         var dy = y - GLYPH_Y * k;
-        if (dx.abs() <= halfGap(r, k)) {
+        if (!_centreOnly && dx.abs() <= halfGap(r, k)) {
             var reach = r * MINI_R + 8 * k;
             if ((y - MINI_UP_Y * k).abs() < reach) {
-                return Complications.COMPLICATION_TYPE_INTENSITY_MINUTES;
+                return _slotUp as Complications.Type;
             }
             if ((y - MINI_DOWN_Y * k).abs() < reach) {
-                return Complications.COMPLICATION_TYPE_RECOVERY_TIME;
+                return _slotDown as Complications.Type;
             }
         }
         if (dx.abs() > halfGap(r, k) || dy < -1.7 * r || dy > r + 22 * k) {
@@ -635,6 +719,39 @@ class FaceView extends WatchUi.WatchFace {
             return 0;
         }
         return info.timeToRecovery;
+    }
+
+    private function notificationCount() as Number {
+        if (DEMO) {
+            return DEMO_VALUES[DEMO_SCENE][6];
+        }
+        var n = System.getDeviceSettings().notificationCount;
+        return n == null ? 0 : n;
+    }
+
+    private function phoneConnected() as Boolean {
+        if (DEMO) {
+            return DEMO_VALUES[DEMO_SCENE][7] == 1;
+        }
+        return System.getDeviceSettings().phoneConnected;
+    }
+
+    // Which data field (1 upper, 2 lower) is at (x, y), for the watch
+    // face editor; null if none.
+    function slotAt(x as Number, y as Number) as Number? {
+        var k = _width / REF;
+        var r = _glyphR * k;
+        if (_centreOnly || (x - _width / 2.0).abs() > halfGap(r, k)) {
+            return null;
+        }
+        var reach = r * MINI_R + 16 * k;
+        if ((y - MINI_UP_Y * k).abs() < reach) {
+            return 1;
+        }
+        if ((y - MINI_DOWN_Y * k).abs() < reach) {
+            return 2;
+        }
+        return null;
     }
 
     // ---- drawing helpers -----------------------------------------------------
